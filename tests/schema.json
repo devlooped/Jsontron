@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Jsontron conformance suite file",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "type": "object",
+        "required": [
+          "description",
+          "schema",
+          "tests"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "schema": {
+            "type": [
+              "object",
+              "boolean"
+            ]
+          },
+          "tests": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "description",
+                "data",
+                "valid"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "description": {
+                  "type": "string"
+                },
+                "data": {},
+                "valid": {
+                  "type": "boolean"
+                },
+                "errors": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Failure texts of the Jsontron keywords, compared as a sorted list. Only allowed when valid is false."
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "type": "object",
+        "required": [
+          "description",
+          "schema",
+          "buildError"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "schema": {
+            "type": [
+              "object",
+              "boolean"
+            ]
+          },
+          "buildError": {
+            "const": true
+          }
+        }
+      }
+    ]
+  }
+}

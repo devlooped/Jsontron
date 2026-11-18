@@ -1,0 +1,412 @@
+[
+  {
+    "description": "schema-level let is visible in context, test and message",
+    "schema": {
+      "let": {
+        "cap": ".policy.maxLineItems",
+        "active": ".customers | map(select(.active)) | map(.id)"
+      },
+      "rules": [
+        {
+          "context": ".orders[] | select(.lines > 0 or $cap > 0)",
+          "asserts": [
+            {
+              "test": ".customerId | IN($active[])",
+              "message": "customer \\(.customerId) is not active"
+            },
+            {
+              "test": ".lines <= $cap",
+              "message": "order \\(.id) has \\(.lines) lines, over cap \\($cap)"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "within cap and active",
+        "data": {
+          "policy": {
+            "maxLineItems": 3
+          },
+          "customers": [
+            {
+              "id": "c1",
+              "active": true
+            }
+          ],
+          "orders": [
+            {
+              "id": "o1",
+              "customerId": "c1",
+              "lines": 2
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "over cap and inactive",
+        "data": {
+          "policy": {
+            "maxLineItems": 3
+          },
+          "customers": [
+            {
+              "id": "c1",
+              "active": false
+            }
+          ],
+          "orders": [
+            {
+              "id": "o1",
+              "customerId": "c1",
+              "lines": 9
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "customer c1 is not active",
+          "order o1 has 9 lines, over cap 3"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "later bindings see earlier ones",
+    "schema": {
+      "let": {
+        "a": ".x",
+        "b": "$a + 1",
+        "c": "$a + $b"
+      },
+      "assert": {
+        "test": "$c == 3",
+        "message": "c is \\($c)"
+      }
+    },
+    "tests": [
+      {
+        "description": "x = 1",
+        "data": {
+          "x": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "x = 2",
+        "data": {
+          "x": 2
+        },
+        "valid": false,
+        "errors": [
+          "c is 5"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a binding takes the first value, or null for an empty stream",
+    "schema": {
+      "let": {
+        "first": ".list[]",
+        "none": ".list[] | select(. > 100)"
+      },
+      "assert": [
+        {
+          "test": "$first == 7",
+          "message": "first is \\($first)"
+        },
+        {
+          "test": "$none == null",
+          "message": "none is \\($none)"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "first of several",
+        "data": {
+          "list": [
+            7,
+            8,
+            9
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "different first",
+        "data": {
+          "list": [
+            1,
+            7
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "first is 1"
+        ]
+      },
+      {
+        "description": "a matching value is bound",
+        "data": {
+          "list": [
+            7,
+            200
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "none is 200"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "rule-level let is evaluated per context node",
+    "schema": {
+      "rules": [
+        {
+          "context": ".orders[]",
+          "let": {
+            "n": ".lineItems | length"
+          },
+          "asserts": [
+            {
+              "test": "$n <= 2",
+              "message": "order \\(.id) has \\($n) lines"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "all within",
+        "data": {
+          "orders": [
+            {
+              "id": "a",
+              "lineItems": [
+                1
+              ]
+            },
+            {
+              "id": "b",
+              "lineItems": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "one over",
+        "data": {
+          "orders": [
+            {
+              "id": "a",
+              "lineItems": [
+                1
+              ]
+            },
+            {
+              "id": "b",
+              "lineItems": [
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "order b has 3 lines"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "rule-level let shadows schema-level let for that rule only",
+    "schema": {
+      "let": {
+        "limit": "10"
+      },
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "limit": "1"
+          },
+          "asserts": [
+            {
+              "test": ".n <= $limit",
+              "message": "first rule limit \\($limit)"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".n <= $limit",
+              "message": "second rule limit \\($limit)"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "under both",
+        "data": {
+          "n": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "over the shadowed limit only",
+        "data": {
+          "n": 5
+        },
+        "valid": false,
+        "errors": [
+          "first rule limit 1"
+        ]
+      },
+      {
+        "description": "over both",
+        "data": {
+          "n": 50
+        },
+        "valid": false,
+        "errors": [
+          "first rule limit 1",
+          "second rule limit 10"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "rule-level let sees schema-level let and $root",
+    "schema": {
+      "let": {
+        "base": ".base"
+      },
+      "rules": [
+        {
+          "context": ".items[]",
+          "let": {
+            "total": ". + $base + $root.extra"
+          },
+          "asserts": [
+            {
+              "test": "$total < 10",
+              "message": "total \\($total)"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "under",
+        "data": {
+          "base": 1,
+          "extra": 1,
+          "items": [
+            1,
+            2
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "over",
+        "data": {
+          "base": 5,
+          "extra": 4,
+          "items": [
+            1,
+            2
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "total 10",
+          "total 11"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "let with sugar assert and report",
+    "schema": {
+      "let": {
+        "max": ".max"
+      },
+      "assert": {
+        "test": ".value <= $max",
+        "message": "value over \\($max)"
+      },
+      "report": {
+        "test": ".value < 0",
+        "message": "value negative"
+      }
+    },
+    "tests": [
+      {
+        "description": "in range",
+        "data": {
+          "max": 5,
+          "value": 3
+        },
+        "valid": true
+      },
+      {
+        "description": "over",
+        "data": {
+          "max": 5,
+          "value": 8
+        },
+        "valid": false,
+        "errors": [
+          "value over 5"
+        ]
+      },
+      {
+        "description": "negative",
+        "data": {
+          "max": 5,
+          "value": -1
+        },
+        "valid": false,
+        "errors": [
+          "value negative"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "let alone is never evaluated",
+    "schema": {
+      "let": {
+        "x": "error(\"boom\")"
+      }
+    },
+    "tests": [
+      {
+        "description": "any instance is valid",
+        "data": {
+          "a": 1
+        },
+        "valid": true
+      }
+    ]
+  }
+]

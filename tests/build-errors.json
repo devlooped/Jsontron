@@ -1,0 +1,344 @@
+[
+  {
+    "description": "invalid jq in assert",
+    "schema": {
+      "assert": ".a |"
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in report",
+    "schema": {
+      "report": ".a =="
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in context",
+    "schema": {
+      "rules": [
+        {
+          "context": ".[",
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in a rule test",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": "if . then"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in a message expression",
+    "schema": {
+      "assert": {
+        "test": "true",
+        "message": "\"unterminated \\(.a"
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in schema-level let",
+    "schema": {
+      "let": {
+        "x": ".a |"
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in let without other keywords",
+    "schema": {
+      "let": {
+        "x": ".a |"
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "invalid jq in rule-level let",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "x": "("
+          },
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "an expression must be valid on its own",
+    "schema": {
+      "assert": "true) , (false"
+    },
+    "buildError": true
+  },
+  {
+    "description": "unknown variable",
+    "schema": {
+      "assert": "$nope == 1"
+    },
+    "buildError": true
+  },
+  {
+    "description": "rule-level let is not visible in another rule",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "x": "1"
+          },
+          "asserts": [
+            {
+              "test": "$x == 1"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": "$x == 1"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "rule-level let is not visible in context",
+    "schema": {
+      "rules": [
+        {
+          "context": "$x",
+          "let": {
+            "x": "1"
+          },
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "a let binding cannot see later bindings",
+    "schema": {
+      "let": {
+        "a": "$b",
+        "b": "1"
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "assert must be a string, object or array",
+    "schema": {
+      "assert": 5
+    },
+    "buildError": true
+  },
+  {
+    "description": "assert string must not be empty",
+    "schema": {
+      "assert": ""
+    },
+    "buildError": true
+  },
+  {
+    "description": "assert array must not be empty",
+    "schema": {
+      "assert": []
+    },
+    "buildError": true
+  },
+  {
+    "description": "assert object requires test",
+    "schema": {
+      "assert": {
+        "message": "m"
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "assert message must be a string",
+    "schema": {
+      "assert": {
+        "test": "true",
+        "message": 5
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "rules must be an array",
+    "schema": {
+      "rules": {
+        "context": "."
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "rules must not be empty",
+    "schema": {
+      "rules": []
+    },
+    "buildError": true
+  },
+  {
+    "description": "a rule requires context",
+    "schema": {
+      "rules": [
+        {
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "a rule requires asserts or reports",
+    "schema": {
+      "rules": [
+        {
+          "context": "."
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "rule asserts must not be empty",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": []
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "rule assert items must be objects",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": [
+            "true"
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "flag and role are mutually exclusive",
+    "schema": {
+      "assert": {
+        "test": "true",
+        "flag": "a",
+        "role": "b"
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "id must not be empty",
+    "schema": {
+      "assert": {
+        "test": "true",
+        "id": ""
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "let must be an object",
+    "schema": {
+      "let": [
+        "a"
+      ],
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "let must not be empty",
+    "schema": {
+      "let": {},
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "let cannot bind root",
+    "schema": {
+      "let": {
+        "root": "1"
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "let names must be identifiers",
+    "schema": {
+      "let": {
+        "my-var": "1"
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "let values must be strings",
+    "schema": {
+      "let": {
+        "x": 1
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  }
+]

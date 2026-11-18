@@ -1,0 +1,130 @@
+[
+  {
+    "description": "a jq error in a test fails the rule set",
+    "schema": {
+      "assert": {
+        "test": ".a.b == 1",
+        "message": "never shown"
+      }
+    },
+    "tests": [
+      {
+        "description": "indexing a string with a key is an error",
+        "data": {
+          "a": "text"
+        },
+        "valid": false
+      },
+      {
+        "description": "no error",
+        "data": {
+          "a": {
+            "b": 1
+          }
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a jq error in a context fails the rule set",
+    "schema": {
+      "rules": [
+        {
+          "context": ".items[]",
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "iterating a number is an error",
+        "data": {
+          "items": 5
+        },
+        "valid": false
+      },
+      {
+        "description": "no error",
+        "data": {
+          "items": [
+            1
+          ]
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a jq error in a let fails the rule set",
+    "schema": {
+      "let": {
+        "n": ".a | length"
+      },
+      "assert": "$n >= 0"
+    },
+    "tests": [
+      {
+        "description": "length of a boolean is an error",
+        "data": {
+          "a": true
+        },
+        "valid": false
+      },
+      {
+        "description": "no error",
+        "data": {
+          "a": [
+            1
+          ]
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "an explicit error call",
+    "schema": {
+      "assert": "if .a then true else error(\"a missing\") end"
+    },
+    "tests": [
+      {
+        "description": "raises",
+        "data": {},
+        "valid": false
+      },
+      {
+        "description": "does not raise",
+        "data": {
+          "a": 1
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "try catches errors inside an expression",
+    "schema": {
+      "assert": {
+        "test": "try (.a.b == 1) catch false",
+        "message": "caught"
+      }
+    },
+    "tests": [
+      {
+        "description": "the error becomes a plain failure",
+        "data": {
+          "a": "text"
+        },
+        "valid": false,
+        "errors": [
+          "caught"
+        ]
+      }
+    ]
+  }
+]

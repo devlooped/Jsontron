@@ -1,0 +1,221 @@
+[
+  {
+    "description": "assert sugar merges into the existing context \".\" rule",
+    "schema": {
+      "rules": [
+        {
+          "id": "root",
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".a",
+              "message": "a required"
+            }
+          ]
+        }
+      ],
+      "assert": {
+        "test": ".b",
+        "message": "b required"
+      }
+    },
+    "tests": [
+      {
+        "description": "both hold",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "the merged assert carries the rule id",
+        "data": {
+          "a": 1
+        },
+        "valid": false,
+        "errors": [
+          "[root] b required"
+        ]
+      },
+      {
+        "description": "both fail, rule asserts first",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[root] a required",
+          "[root] b required"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "sugar creates a context \".\" rule when none exists",
+    "schema": {
+      "rules": [
+        {
+          "id": "items",
+          "context": ".items[]",
+          "asserts": [
+            {
+              "test": ". > 0",
+              "message": "item must be positive"
+            }
+          ]
+        }
+      ],
+      "assert": {
+        "test": ".items | length > 0",
+        "message": "items required"
+      },
+      "report": {
+        "test": ".locked",
+        "message": "locked"
+      }
+    },
+    "tests": [
+      {
+        "description": "all hold",
+        "data": {
+          "items": [
+            1
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "the created rule has no id",
+        "data": {
+          "items": [],
+          "locked": true
+        },
+        "valid": false,
+        "errors": [
+          "items required",
+          "locked"
+        ]
+      },
+      {
+        "description": "rule and sugar fail",
+        "data": {
+          "items": [
+            -1
+          ],
+          "locked": true
+        },
+        "valid": false,
+        "errors": [
+          "[items] item must be positive",
+          "locked"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "assert and report sugar without rules form one rule",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "a required"
+      },
+      "report": {
+        "test": ".b",
+        "message": "b forbidden"
+      }
+    },
+    "tests": [
+      {
+        "description": "valid",
+        "data": {
+          "a": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "both fail",
+        "data": {
+          "b": 1
+        },
+        "valid": false,
+        "errors": [
+          "a required",
+          "b forbidden"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "only a context that is exactly \".\" receives the sugar",
+    "schema": {
+      "rules": [
+        {
+          "id": "spaced",
+          "context": " . ",
+          "asserts": [
+            {
+              "test": ".a",
+              "message": "a required"
+            }
+          ]
+        }
+      ],
+      "assert": {
+        "test": ".b",
+        "message": "b required"
+      }
+    },
+    "tests": [
+      {
+        "description": "sugar goes to a new rule without the id",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[spaced] a required",
+          "b required"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "merged sugar sees the rule-level let of the rule it joins",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "n": ".n"
+          },
+          "asserts": [
+            {
+              "test": "$n > 0",
+              "message": "n positive"
+            }
+          ]
+        }
+      ],
+      "assert": {
+        "test": "$n < 10",
+        "message": "n is \\($n), must be under 10"
+      }
+    },
+    "tests": [
+      {
+        "description": "in range",
+        "data": {
+          "n": 5
+        },
+        "valid": true
+      },
+      {
+        "description": "over",
+        "data": {
+          "n": 50
+        },
+        "valid": false,
+        "errors": [
+          "n is 50, must be under 10"
+        ]
+      }
+    ]
+  }
+]

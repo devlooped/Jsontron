@@ -1,0 +1,185 @@
+[
+  {
+    "description": "string form: the message is the expression text",
+    "schema": {
+      "assert": ".age >= 18"
+    },
+    "tests": [
+      {
+        "description": "adult",
+        "data": {
+          "age": 30
+        },
+        "valid": true
+      },
+      {
+        "description": "minor",
+        "data": {
+          "age": 10
+        },
+        "valid": false,
+        "errors": [
+          ".age >= 18"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "object form with message",
+    "schema": {
+      "assert": {
+        "test": ".status != \"approved\" or .approver != null",
+        "message": "Approved documents require an approver"
+      }
+    },
+    "tests": [
+      {
+        "description": "draft",
+        "data": {
+          "status": "draft"
+        },
+        "valid": true
+      },
+      {
+        "description": "approved with approver",
+        "data": {
+          "status": "approved",
+          "approver": "ann"
+        },
+        "valid": true
+      },
+      {
+        "description": "approved without approver",
+        "data": {
+          "status": "approved"
+        },
+        "valid": false,
+        "errors": [
+          "Approved documents require an approver"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "object form without message uses the test text",
+    "schema": {
+      "assert": {
+        "test": ".a == 1"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "a": 2
+        },
+        "valid": false,
+        "errors": [
+          ".a == 1"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "array form mixes strings and objects",
+    "schema": {
+      "assert": [
+        ".a > 0",
+        {
+          "test": ".b > 0",
+          "message": "b must be positive"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "both hold",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "both fail",
+        "data": {
+          "a": 0,
+          "b": 0
+        },
+        "valid": false,
+        "errors": [
+          ".a > 0",
+          "b must be positive"
+        ]
+      },
+      {
+        "description": "second fails",
+        "data": {
+          "a": 1,
+          "b": 0
+        },
+        "valid": false,
+        "errors": [
+          "b must be positive"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "assert applies to non-object instances",
+    "schema": {
+      "assert": {
+        "test": ". % 2 == 0",
+        "message": "must be even"
+      }
+    },
+    "tests": [
+      {
+        "description": "even",
+        "data": 4,
+        "valid": true
+      },
+      {
+        "description": "odd",
+        "data": 3,
+        "valid": false,
+        "errors": [
+          "must be even"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "without message, the failure text is the literal test text",
+    "schema": {
+      "assert": [
+        "\"\\(.a)\" == \"x\"",
+        {
+          "test": ".s == \"say \\\"hi\\\"\""
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "both hold",
+        "data": {
+          "a": "x",
+          "s": "say \"hi\""
+        },
+        "valid": true
+      },
+      {
+        "description": "both fail: no interpolation, no evaluation",
+        "data": {
+          "a": "y",
+          "s": ""
+        },
+        "valid": false,
+        "errors": [
+          "\"\\(.a)\" == \"x\"",
+          ".s == \"say \\\"hi\\\"\""
+        ]
+      }
+    ]
+  }
+]

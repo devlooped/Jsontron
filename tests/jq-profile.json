@@ -1,0 +1,975 @@
+[
+  {
+    "description": "paths and optional iteration",
+    "schema": {
+      "assert": {
+        "test": ".a.b[1] == 2 and ([.missing[]?] | length) == 0 and .[\"a\"].b[-1] == 3",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": {
+            "b": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": {
+            "b": [
+              1,
+              9,
+              3
+            ]
+          }
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "slices",
+    "schema": {
+      "assert": {
+        "test": ".list[1:3] == [2, 3] and (.name[0:2] == \"ab\")",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "name": "abc"
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            2,
+            4,
+            4
+          ],
+          "name": "abc"
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "recursive descent",
+    "schema": {
+      "assert": {
+        "test": "[.. | numbers] | add == 6",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": 1,
+          "b": {
+            "c": 2,
+            "d": [
+              3
+            ]
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": 1,
+          "b": {
+            "c": 2,
+            "d": [
+              4
+            ]
+          }
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "alternative operator",
+    "schema": {
+      "assert": {
+        "test": "(.a // 5) == 5",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": 6
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "arithmetic and comparison",
+    "schema": {
+      "assert": {
+        "test": "(.a + .b) * 2 - 1 == 9 and .a % 2 == 0 and .b / 2 == 1.5 and .a < .b",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": 2,
+          "b": 3
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": 4,
+          "b": 3
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "boolean operators",
+    "schema": {
+      "assert": {
+        "test": "(.a and .b) or (.c | not)",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": true,
+          "b": true,
+          "c": true
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": true,
+          "b": false,
+          "c": true
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "if elif else",
+    "schema": {
+      "assert": {
+        "test": "if .n < 0 then false elif .n == 0 then false else true end",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "n": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "n": 0
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "array and object construction",
+    "schema": {
+      "assert": {
+        "test": "{k: .a, l: [.a, .b]} == {\"k\": 1, \"l\": [1, 2]}",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": 1,
+          "b": 2
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": 1,
+          "b": 3
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "string interpolation",
+    "schema": {
+      "assert": {
+        "test": "\"\\(.a)-\\(.b)\" == \"x-1\"",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": "x",
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": "y",
+          "b": 1
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "variable binding and destructuring",
+    "schema": {
+      "assert": {
+        "test": ". as {a: $a, b: [$first, $second]} | $a + $first + $second == 6",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": 1,
+          "b": [
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": 1,
+          "b": [
+            2,
+            4
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "reduce",
+    "schema": {
+      "assert": {
+        "test": "reduce .list[] as $x (0; . + $x) == 6",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            2
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "foreach",
+    "schema": {
+      "assert": {
+        "test": "[foreach .list[] as $x (0; . + $x)] == [1, 3, 6]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            2,
+            4
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "function definition",
+    "schema": {
+      "assert": {
+        "test": "def double: . * 2; (.n | double) == 4",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "n": 2
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "n": 3
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "try catch",
+    "schema": {
+      "assert": {
+        "test": "(try error(\"x\") catch .) == \"x\" and .ok",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "ok": true
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "ok": false
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "length keys has in type",
+    "schema": {
+      "assert": {
+        "test": "(.o | length) == 2 and (.o | keys) == [\"a\", \"b\"] and (.o | has(\"a\")) and (\"b\" | in($root.o)) and (.o | type) == \"object\"",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "o": {
+            "b": 1,
+            "a": 2
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "o": {
+            "b": 1,
+            "c": 2
+          }
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "select map empty",
+    "schema": {
+      "assert": {
+        "test": "[.list[] | select(. > 1)] == [2, 3] and (.list | map(. * 2)) == [2, 4, 6] and ([empty] | length) == 0",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            2
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "entries",
+    "schema": {
+      "assert": {
+        "test": "(.o | to_entries | map(.key)) == [\"a\"] and (.o | with_entries(.value += 1)) == {\"a\": 2} and ([{\"key\": \"k\", \"value\": 1}] | from_entries) == {\"k\": 1} and (.o | map_values(. * 2)) == {\"a\": 2}",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "o": {
+            "a": 1
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "o": {
+            "a": 2
+          }
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "add any all range",
+    "schema": {
+      "assert": {
+        "test": "(.list | add) == 6 and (.list | any(. > 2)) and (.list | all(. > 0)) and [range(3)] == [0, 1, 2] and [range(1; 3)] == [1, 2]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            2,
+            0,
+            3
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "first last limit",
+    "schema": {
+      "assert": {
+        "test": "first(.list[]) == 1 and (.list | first) == 1 and (.list | last) == 3 and [limit(2; .list[])] == [1, 2]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2,
+            3
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            2,
+            2,
+            3
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "sorting and grouping",
+    "schema": {
+      "assert": {
+        "test": "(.list | sort) == [1, 2, 3] and (.list | unique) == [1, 2, 3] and (.objs | sort_by(.n) | map(.n)) == [1, 2] and (.objs | group_by(.g) | length) == 1 and (.objs | unique_by(.g) | length) == 1 and (.objs | min_by(.n).n) == 1 and (.objs | max_by(.n).n) == 2 and (.list | min) == 1 and (.list | max) == 3",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            3,
+            1,
+            2
+          ],
+          "objs": [
+            {
+              "n": 2,
+              "g": "x"
+            },
+            {
+              "n": 1,
+              "g": "x"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            3,
+            1,
+            4
+          ],
+          "objs": [
+            {
+              "n": 2,
+              "g": "x"
+            },
+            {
+              "n": 1,
+              "g": "x"
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "contains inside index",
+    "schema": {
+      "assert": {
+        "test": "(.list | contains([2])) and ([2] | inside($root.list)) and (.list | index(2)) == 1 and (.s | indices(\"a\")) == [0, 2] and (.s | contains(\"ab\"))",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            2
+          ],
+          "s": "aba"
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            1,
+            3
+          ],
+          "s": "aba"
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "IN and INDEX",
+    "schema": {
+      "assert": {
+        "test": "(.x | IN($root.allowed[])) and (INDEX(.objs[]; .id) | keys) == [\"a\", \"b\"]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "x": 2,
+          "allowed": [
+            1,
+            2
+          ],
+          "objs": [
+            {
+              "id": "a"
+            },
+            {
+              "id": "b"
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "x": 3,
+          "allowed": [
+            1,
+            2
+          ],
+          "objs": [
+            {
+              "id": "a"
+            },
+            {
+              "id": "b"
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "conversions",
+    "schema": {
+      "assert": {
+        "test": "(.n | tostring) == \"5\" and (.s | tonumber) == 7 and (.o | tojson) == \"{\\\"a\\\":1}\" and (\"[1,2]\" | fromjson) == [1, 2]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "n": 5,
+          "s": "7",
+          "o": {
+            "a": 1
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "n": 6,
+          "s": "7",
+          "o": {
+            "a": 1
+          }
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "string functions",
+    "schema": {
+      "assert": {
+        "test": "(.s | startswith(\"He\")) and (.s | endswith(\"lo\")) and (.s | ltrimstr(\"He\")) == \"llo\" and (.s | rtrimstr(\"lo\")) == \"Hel\" and (.s | ascii_downcase) == \"hello\" and (.s | ascii_upcase) == \"HELLO\" and (\"a,b\" | split(\",\")) == [\"a\", \"b\"] and ([\"a\", \"b\"] | join(\"-\")) == \"a-b\" and (.s | length) == 5",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "s": "Hello"
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "s": "Hallo"
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "regular expressions",
+    "schema": {
+      "assert": {
+        "test": "(.s | test(\"^[a-z]+-[0-9]+$\")) and (.s | test(\"ABC\"; \"i\")) and (.s | capture(\"(?<word>[a-z]+)-(?<num>[0-9]+)\")) == {\"word\": \"abc\", \"num\": \"42\"} and (.s | sub(\"-\"; \"_\")) == \"abc_42\" and (.s | gsub(\"[0-9]\"; \"#\")) == \"abc-##\" and (.s | match(\"[0-9]+\").string) == \"42\"",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "s": "abc-42"
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "s": "abd-42"
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "math",
+    "schema": {
+      "assert": {
+        "test": "(.n | floor) == 2 and (.n | ceil) == 3 and (.n | round) == 3 and (16 | sqrt) == 4 and (-.n | abs) == 2.5",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "n": 2.5
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "n": 3.5
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "paths getpath flatten reverse",
+    "schema": {
+      "assert": {
+        "test": "[paths] == [[\"a\"], [\"a\", 0], [\"a\", 1]] and getpath([\"a\", 1]) == 2 and ([[1], [2, [3]]] | flatten) == [1, 2, 3] and (.a | reverse) == [2, 1]",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "a": [
+            1,
+            2
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "a": [
+            1,
+            3
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "type selectors",
+    "schema": {
+      "assert": {
+        "test": "[.list[] | numbers] == [1] and [.list[] | strings] == [\"s\"] and [.list[] | nulls] == [null] and [.list[] | booleans] == [true] and [.list[] | arrays] == [[]] and [.list[] | objects] == [{}] and ([.list[] | scalars] | length) == 4 and ([.list[] | values] | length) == 5 and isempty(empty)",
+        "message": "does not hold"
+      }
+    },
+    "tests": [
+      {
+        "description": "holds",
+        "data": {
+          "list": [
+            1,
+            "s",
+            null,
+            true,
+            [],
+            {}
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "does not hold",
+        "data": {
+          "list": [
+            2,
+            "s",
+            null,
+            true,
+            [],
+            {}
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "does not hold"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,257 @@
+[
+  {
+    "description": "under properties and items, . is the nested value and $root the document",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "shipments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "assert": {
+              "test": ".method != \"air\" or .weightKg <= $root.limits.maxAirKg",
+              "message": "Air shipment \\(.id // \"?\") exceeds max air weight"
+            }
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "within limit",
+        "data": {
+          "limits": {
+            "maxAirKg": 10
+          },
+          "shipments": [
+            {
+              "id": "s1",
+              "method": "air",
+              "weightKg": 5
+            },
+            {
+              "id": "s2",
+              "method": "sea",
+              "weightKg": 500
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "two over limit, one without id",
+        "data": {
+          "limits": {
+            "maxAirKg": 10
+          },
+          "shipments": [
+            {
+              "id": "s1",
+              "method": "air",
+              "weightKg": 50
+            },
+            {
+              "method": "air",
+              "weightKg": 11
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "Air shipment s1 exceeds max air weight",
+          "Air shipment ? exceeds max air weight"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "rule sets at several schema locations all run",
+    "schema": {
+      "assert": {
+        "test": ".a.n < 10",
+        "message": "root: n too big"
+      },
+      "properties": {
+        "a": {
+          "assert": {
+            "test": ".n > 0",
+            "message": "nested: n must be positive"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid",
+        "data": {
+          "a": {
+            "n": 5
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "nested fails",
+        "data": {
+          "a": {
+            "n": 0
+          }
+        },
+        "valid": false,
+        "errors": [
+          "nested: n must be positive"
+        ]
+      },
+      {
+        "description": "root fails",
+        "data": {
+          "a": {
+            "n": 50
+          }
+        },
+        "valid": false,
+        "errors": [
+          "root: n too big"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "schema-level let is scoped to its schema object",
+    "schema": {
+      "let": {
+        "x": "1"
+      },
+      "assert": "$x == 1",
+      "properties": {
+        "child": {
+          "let": {
+            "x": "2"
+          },
+          "assert": {
+            "test": "$x == 2 and . == \"c\"",
+            "message": "child x is \\($x)"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "valid",
+        "data": {
+          "child": "c"
+        },
+        "valid": true
+      },
+      {
+        "description": "child fails with its own binding",
+        "data": {
+          "child": "d"
+        },
+        "valid": false,
+        "errors": [
+          "child x is 2"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "through $ref, . is the referencing instance and $root the document",
+    "schema": {
+      "$defs": {
+        "money": {
+          "type": "object",
+          "assert": {
+            "test": ".currency == $root.currency",
+            "message": "currency \\(.currency) differs from \\($root.currency)"
+          }
+        }
+      },
+      "properties": {
+        "price": {
+          "$ref": "#/$defs/money"
+        },
+        "tax": {
+          "$ref": "#/$defs/money"
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "same currency",
+        "data": {
+          "currency": "USD",
+          "price": {
+            "currency": "USD"
+          },
+          "tax": {
+            "currency": "USD"
+          }
+        },
+        "valid": true
+      },
+      {
+        "description": "tax differs",
+        "data": {
+          "currency": "USD",
+          "price": {
+            "currency": "USD"
+          },
+          "tax": {
+            "currency": "EUR"
+          }
+        },
+        "valid": false,
+        "errors": [
+          "currency EUR differs from USD"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the root of a nested array item is still the document",
+    "schema": {
+      "items": {
+        "items": {
+          "report": {
+            "test": ". > $root[0][0]",
+            "message": "\\(.) is above the first cell"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "all at or below",
+        "data": [
+          [
+            5,
+            1
+          ],
+          [
+            2,
+            5
+          ]
+        ],
+        "valid": true
+      },
+      {
+        "description": "one above",
+        "data": [
+          [
+            5,
+            1
+          ],
+          [
+            9,
+            5
+          ]
+        ],
+        "valid": false,
+        "errors": [
+          "9 is above the first cell"
+        ]
+      }
+    ]
+  }
+]

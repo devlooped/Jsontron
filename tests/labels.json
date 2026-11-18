@@ -1,0 +1,208 @@
+[
+  {
+    "description": "rule id, item id and flag prefix the message",
+    "schema": {
+      "rules": [
+        {
+          "id": "orders",
+          "context": ".orders[]",
+          "asserts": [
+            {
+              "id": "high-value-discount",
+              "flag": "warning",
+              "test": ".total <= 1000 or .discount >= 0.1",
+              "message": "order \\(.id) discount is below policy"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "passes",
+        "data": {
+          "orders": [
+            {
+              "id": "O-1",
+              "total": 10
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "full prefix",
+        "data": {
+          "orders": [
+            {
+              "id": "O-1",
+              "total": 5000,
+              "discount": 0
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "[orders][high-value-discount][flag=warning] order O-1 discount is below policy"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "missing labels are omitted",
+    "schema": {
+      "rules": [
+        {
+          "id": "r",
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".a",
+              "message": "rule id only"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "id": "i",
+              "test": ".a",
+              "message": "item id only"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "flag": "info",
+              "test": ".a",
+              "message": "flag only"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".a",
+              "message": "no labels"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "all fail",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[r] rule id only",
+          "[i] item id only",
+          "[flag=info] flag only",
+          "no labels"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "role is an alias of flag",
+    "schema": {
+      "report": {
+        "id": "forbidden-flag",
+        "role": "error",
+        "test": ".forbidden == true",
+        "message": "forbidden flag set"
+      }
+    },
+    "tests": [
+      {
+        "description": "not set",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "set",
+        "data": {
+          "forbidden": true
+        },
+        "valid": false,
+        "errors": [
+          "[forbidden-flag][flag=error] forbidden flag set"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "labels are trimmed",
+    "schema": {
+      "rules": [
+        {
+          "id": "  r  ",
+          "context": ".",
+          "asserts": [
+            {
+              "id": " i ",
+              "flag": " warn ",
+              "test": ".a",
+              "message": "m"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[r][i][flag=warn] m"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "labels do not change validity",
+    "schema": {
+      "assert": {
+        "id": "x",
+        "flag": "info",
+        "test": ".a",
+        "message": "a required"
+      }
+    },
+    "tests": [
+      {
+        "description": "an info flag still fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[x][flag=info] a required"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "an empty message leaves the prefix and its space",
+    "schema": {
+      "assert": {
+        "id": "x",
+        "test": ".a",
+        "message": ""
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "[x] "
+        ]
+      }
+    ]
+  }
+]

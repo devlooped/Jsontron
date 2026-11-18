@@ -147,15 +147,17 @@ Spike numbers: about 1.7 ms per call with a 2,000-item root; same note in the re
 
 ### 2. Spec
 
-- [ ] Write `spec/jsontron.md` as described under Design, taking each rule from the C# code
+- [x] Write `spec/jsontron.md` as described under Design, taking each rule from the C# code
       (`RuleSetCompiler.cs`, `JqEvaluation.cs`) rather than from the readme where they differ.
-- [ ] Write the reference lowering as an algorithm with one worked example.
-- [ ] List every behaviour the code has that the readme does not state, and decide each one in
+- [x] Write the reference lowering as an algorithm with one worked example.
+- [x] List every behaviour the code has that the readme does not state, and decide each one in
       the spec (for example: a jq runtime error in a test, a non-string message result).
 
 ### 3. Conformance suite, run by .NET
 
-- [ ] Create `tests/*.json` and `tests/schema.json`; port the 54 existing xUnit cases.
+- [x] Create `tests/*.json`, `tests/schema.json` and `tests/readme.md` (120 groups, checked against jq 1.8.2
+      where the rule set is at the root).
+- [ ] Port the existing xUnit cases the suite does not cover yet.
 - [ ] Add cases the xUnit tests lack: jsontron inside `if`/`then`/`else`, `not`, `anyOf`,
       `$ref`; `$root` from nested locations; the jq profile features one by one.
 - [ ] Add a data-driven xUnit theory in `dotnet/Tests` that runs every suite file; keep only

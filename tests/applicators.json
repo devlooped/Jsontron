@@ -1,0 +1,234 @@
+[
+  {
+    "description": "assert inside if selects the branch",
+    "schema": {
+      "if": {
+        "assert": ".kind == \"a\""
+      },
+      "then": {
+        "required": [
+          "x"
+        ]
+      },
+      "else": {
+        "required": [
+          "y"
+        ]
+      }
+    },
+    "tests": [
+      {
+        "description": "kind a with x",
+        "data": {
+          "kind": "a",
+          "x": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "kind a without x",
+        "data": {
+          "kind": "a",
+          "y": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "kind b with y",
+        "data": {
+          "kind": "b",
+          "y": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "kind b without y",
+        "data": {
+          "kind": "b",
+          "x": 1
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "assert under not",
+    "schema": {
+      "not": {
+        "assert": ".locked == true"
+      }
+    },
+    "tests": [
+      {
+        "description": "not locked",
+        "data": {
+          "locked": false
+        },
+        "valid": true
+      },
+      {
+        "description": "locked",
+        "data": {
+          "locked": true
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "assert in anyOf branches",
+    "schema": {
+      "anyOf": [
+        {
+          "assert": ".a > 0"
+        },
+        {
+          "assert": ".b > 0"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "first holds",
+        "data": {
+          "a": 1,
+          "b": 0
+        },
+        "valid": true
+      },
+      {
+        "description": "second holds",
+        "data": {
+          "a": 0,
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "neither holds",
+        "data": {
+          "a": 0,
+          "b": 0
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "assert in oneOf branches",
+    "schema": {
+      "oneOf": [
+        {
+          "assert": ".a > 0"
+        },
+        {
+          "assert": ".b > 0"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "exactly one holds",
+        "data": {
+          "a": 1,
+          "b": 0
+        },
+        "valid": true
+      },
+      {
+        "description": "both hold",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "neither holds",
+        "data": {
+          "a": 0,
+          "b": 0
+        },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "assert in allOf branches reports each failure",
+    "schema": {
+      "allOf": [
+        {
+          "assert": {
+            "test": ".a > 0",
+            "message": "a must be positive"
+          }
+        },
+        {
+          "assert": {
+            "test": ".b > 0",
+            "message": "b must be positive"
+          }
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "both hold",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "both fail",
+        "data": {
+          "a": 0,
+          "b": 0
+        },
+        "valid": false,
+        "errors": [
+          "a must be positive",
+          "b must be positive"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "rules combine with standard keywords",
+    "schema": {
+      "type": "object",
+      "required": [
+        "a"
+      ],
+      "assert": {
+        "test": ".a != 13",
+        "message": "a must not be 13"
+      }
+    },
+    "tests": [
+      {
+        "description": "valid",
+        "data": {
+          "a": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "rule fails",
+        "data": {
+          "a": 13
+        },
+        "valid": false,
+        "errors": [
+          "a must not be 13"
+        ]
+      },
+      {
+        "description": "standard keyword fails",
+        "data": {},
+        "valid": false
+      }
+    ]
+  }
+]
