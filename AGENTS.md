@@ -1,0 +1,77 @@
+# Jsontron: implementation notes
+
+Jsontron is a JSON Schema vocabulary (`rules`, `assert`, `report`, `let`) for Schematron-style
+business rules written in jq. This repository holds the specification and one implementation
+per language.
+
+## Layout
+
+| Path | Content |
+|------|---------|
+| `spec/jsontron.md` | Normative specification. The source of truth for behaviour. |
+| `schemas/` | Meta-schema of the keywords (published on SchemaStore). The version of the meta-schema is the version of the spec. |
+| `tests/` | Language-neutral conformance suite (JSON). Every implementation runs every file. |
+| `dotnet/` | .NET: JsonSchema.Net keywords, jq by Devlooped.JQSharp. NuGet `Jsontron`. |
+| `js/` | JavaScript/TypeScript: Ajv keywords, jq by `jq-wasm`. npm `ajv-jsontron`. |
+| `python/` | Python: `jsonschema` keywords, jq by `jq` (libjq). PyPI `jsontron`. |
+
+## Rules for changes
+
+- Behaviour changes start in `spec/jsontron.md` and `tests/`, then reach every implementation
+  in the same change. An implementation never special-cases a suite case.
+- The reference for jq semantics is jq 1.8. A difference in a non-reference engine (JQSharp)
+  is a bug to fix in that engine, or an entry in that runner's known-gaps list with a reason;
+  it is not a reason to change a case.
+- Each implementation is a real assertion keyword of its host library, so that it takes part
+  in `if`, `not`, `anyOf`, `oneOf` and `$ref`. Post-processing annotations is not conforming.
+
+## Key decisions
+
+- **Reference lowering** (spec section 7): a rule set compiles to one jq program with input
+  `{root, node}` and the array of failure texts as output. JS and Python run exactly this,
+  because their engines cannot bind variables per evaluation (`jq-wasm` takes CLI flags, the
+  Python `jq` binds at compile time). .NET evaluates expression by expression with JQSharp
+  variables; the suite keeps the two equal.
+- **One error per failure**, in every language (spec section 5).
+- **Default message is literal**: an item without `message` reports its `test` text as is.
+- **Build-time checks**: every expression is checked in isolation, because text such as
+  `true) , (false` is valid once embedded in the lowered program.
+- **JS engine**: `jq-wasm` (real jq 1.8.2) behind an engine interface. It costs about 0.6 ms
+  per call plus serialization of the input, so `root` is passed only when `$root` is used.
+  A native TypeScript engine is planned to replace it as default.
+- **Python root document**: `jsonschema` does not pass the root instance to keyword callbacks.
+  The outermost `iter_errors` of the extended class registers the validator with the document,
+  and `evolve()` registers every validator derived from it. A context variable was ruled out:
+  `iter_errors` is a generator, so the variable would stay set between two errors and leak
+  into an interleaved validation.
+- **.NET errors**: a JsonSchema.Net keyword result holds one error string, so each Jsontron
+  keyword evaluates a private subschema once per failure; failures appear as child results
+  of the schema object, at `<schema path>/<keyword>`.
+- **Message wrapping** (spec section 4) copies `\(...)` interpolations unchanged, because real
+  jq rejects `\"` inside an interpolation; JQSharp accepts it, which hid the problem in .NET.
+- **Go and Rust** are not implemented: santhosh-tekuri/jsonschema and the `jsonschema` crate
+  do not give a custom keyword the root instance. The plan is to get a root accessor upstream
+  rather than ship a wrapper API.
+- **Java** is planned on networknt json-schema-validator with jackson-jq.
+- **Versions**: one GitHub release publishes NuGet, npm and PyPI with the same version.
+
+## Repository mechanics
+
+- Many files are synced from `devlooped/oss` by dotnet-file (`.netconfig`). The .NET code
+  lives in `dotnet/`, not the upstream `src/`: the `Directory.Build.*` and `nuget.config`
+  entries are keyed by their `dotnet/` path, and the upstream `src/` paths are marked `skip`
+  so that the sync does not recreate them. `.github/workflows/includes.yml` and `_config.yml`
+  carry local edits and are also `skip`.
+- `.github/copilot-instructions.md` is synced and still says `src/`; read it as `dotnet/`.
+- `build.yml` and `publish.yml` are synced and cover .NET only. `js.yml` and `python.yml` are
+  local and cover the other two, including publishing by OIDC trusted publishing.
+- `changelog.md` is generated on release; do not edit it by hand.
+
+## Adding a language
+
+1. Pick the most used JSON Schema library that lets a custom keyword see its sibling keywords,
+   run a step at schema compile time, and read the root instance.
+2. Pick a jq engine; prefer one that tracks jq 1.8.
+3. Implement normalization and merge (spec section 2), then either the lowering or direct
+   evaluation, and a runner over `tests/*.json` as `tests/readme.md` describes.
+4. Add a workflow, a row in the root `readme.md`, and a row in the layout table above.

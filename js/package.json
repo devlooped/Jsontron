@@ -41,10 +41,12 @@
   },
   "files": [
     "dist",
-    "readme.md"
+    "readme.md",
+    "license.txt"
   ],
   "scripts": {
     "build": "tsup",
+    "prepack": "node -e \"require('node:fs').copyFileSync('../license.txt', 'license.txt')\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

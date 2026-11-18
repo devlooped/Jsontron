@@ -157,52 +157,77 @@ Spike numbers: about 1.7 ms per call with a 2,000-item root; same note in the re
 
 - [x] Create `tests/*.json`, `tests/schema.json` and `tests/readme.md` (120 groups, checked against jq 1.8.2
       where the rule set is at the root).
-- [ ] Port the existing xUnit cases the suite does not cover yet.
-- [ ] Add cases the xUnit tests lack: jsontron inside `if`/`then`/`else`, `not`, `anyOf`,
+- [x] Port the existing xUnit cases the suite does not cover yet.
+- [x] Add cases the xUnit tests lack: jsontron inside `if`/`then`/`else`, `not`, `anyOf`,
       `$ref`; `$root` from nested locations; the jq profile features one by one.
-- [ ] Add a data-driven xUnit theory in `dotnet/Tests` that runs every suite file; keep only
+- [x] Add a data-driven xUnit theory in `dotnet/Tests` that runs every suite file; keep only
       the C# tests that cover .NET-specific API (`MetaSchemas.Register`, dialect, vocabulary).
-- [ ] One error per failure in .NET. `KeywordEvaluation` has a single `Error` string, so find
+- [x] One error per failure in .NET. `KeywordEvaluation` has a single `Error` string, so find
       how JsonSchema.Net lets one keyword report several (its `Details` sub-results are the
       candidate). If it cannot, stop and report: the fallback is a documented separator plus a
       helper that splits, and that is a decision for the user.
-- [ ] Fix any other divergence the suite shows in .NET; file JQSharp issues for jq differences.
+- [x] Fix any other divergence the suite shows in .NET.
+- [ ] File the JQSharp issue: `Jq.Parse` accepts undefined variables (`$x`), jq rejects them at
+      compile time. Four build-error cases are skipped in the .NET runner's known-gaps list
+      until then. Proposed as a follow-up task.
 
 ### 4. JavaScript port
 
-- [ ] Scaffold `js/` (TypeScript, tsup or equivalent for ESM + CJS, vitest).
-- [ ] Normalization and merge, the lowering, message preparation: pure functions with unit tests.
-- [ ] Engine interface and the `jq-wasm` engine, with the build-time check.
-- [ ] Ajv keywords and `loadJsontron`; meta-schema copied from `schemas/` at build, never
+- [x] Scaffold `js/` (TypeScript, tsup or equivalent for ESM + CJS, vitest).
+- [x] Normalization and merge, the lowering, message preparation: pure functions with unit tests.
+- [x] Engine interface and the `jq-wasm` engine, with the build-time check.
+- [x] Ajv keywords and `loadJsontron`; meta-schema copied from `schemas/` at build, never
       duplicated in the source tree.
-- [ ] Suite runner over `../tests`; all cases pass under Ajv strict mode with `allErrors`.
-- [ ] `js/readme.md`: quick start mirroring the .NET one, the async load, the performance note.
+- [x] Suite runner over `../tests`; all cases pass under Ajv strict mode with `allErrors`.
+- [x] `js/readme.md`: quick start mirroring the .NET one, the async load, the performance note.
 
 ### 5. Python port
 
-- [ ] Scaffold `python/` (`pyproject.toml`, `src/jsontron`, pytest, ruff).
-- [ ] Normalization, lowering and message preparation, with unit tests. Same algorithm as JS;
+- [x] Scaffold `python/` (`pyproject.toml`, `src/jsontron`, pytest, ruff).
+- [x] Normalization, lowering and message preparation, with unit tests. Same algorithm as JS;
       the suite is what keeps the two equal.
-- [ ] `JsontronValidator`, `extend`, root capture, program cache, `check_schema`.
-- [ ] Suite runner over `../tests`; all cases pass on Linux, macOS and Windows.
-- [ ] `python/readme.md`: quick start, the performance note.
+- [x] `JsontronValidator`, `extend`, root capture, program cache, `check_schema`.
+- [x] Suite runner over `../tests`; all cases pass on Windows.
+- [ ] Linux and macOS: covered by the `python.yml` matrix, which has not run yet (nothing is pushed).
+- [x] `python/readme.md`: quick start, the performance note.
 
 ### 6. CI, publishing, docs
 
-- [ ] `.github/workflows/js.yml` and `python.yml`: build and run the suite on push and pull
+- [x] `.github/workflows/js.yml` and `python.yml`: build and run the suite on push and pull
       request. New files, because `build.yml` and `publish.yml` are synced from upstream.
-- [ ] Publishing on release, in the same new workflows: npm and PyPI trusted publishing (OIDC),
+- [x] Publishing on release, in the same new workflows: npm and PyPI trusted publishing (OIDC),
       as the NuGet publish already does. The user sets up the trusted publishers on npm and PyPI.
-- [ ] Root `readme.md`: an implementations table and links; the .NET content stays as is.
-- [ ] `AGENTS.md` at the root (the repository guidance asks for it): layout, spec and suite as
+- [x] Root `readme.md`: an implementations table and links; the .NET content stays as is.
+- [x] `AGENTS.md` at the root (the repository guidance asks for it): layout, spec and suite as
       the source of truth, the lowering, per-language integration, how to add a language.
-- [ ] `changelog.md` entry for the .NET error-shape change.
+- [x] ~~`changelog.md` entry~~: the file is generated on release from merged pull requests, so
+      the error-shape change belongs in the pull request title/description instead.
 
 ### 7. Go and Rust upstream requests
 
-- [ ] Draft the two issues (root instance accessor for custom keywords), each with the Jsontron
+- [x] Draft the two issues (root instance accessor for custom keywords), each with the Jsontron
       use case and the smallest API that would do. Show them to the user; file only after
       their approval.
+
+## Deviations and findings during execution
+
+- **Message wrapping changed in the spec** (section 4). Real jq rejects `\"` inside `\(...)`, so
+  the old rule (escape every `"`) made plain-text messages such as
+  `order \(.id // "?")`, which the root readme uses, a build error in JS and Python. JQSharp
+  accepts it, which hid this in .NET. Interpolations are now copied unchanged and a backslash
+  keeps the next character; implemented in all three, with suite cases.
+- **Default message is literal** (decided while writing the spec): an item without `message`
+  reports its `test` text as is. Before, .NET evaluated that text as a jq string, which broke
+  on tests containing quotes or `\(`.
+- **.NET one error per failure** works: each keyword evaluates a private subschema once per
+  failure, so failures are child results (`Details`) at `<schema path>/<keyword>`.
+- **Python root document** uses a registry of validators (weak references) filled by
+  `iter_errors` and `evolve()`, not a context variable: `iter_errors` is a generator, so a
+  context variable would leak into an interleaved validation.
+- **Lowering**: each expression is followed by two newlines, not one, because jq 1.8 continues
+  a comment that ends in a backslash onto the next line.
+- **Results on Windows**: .NET 238 passed, 4 skipped (JQSharp gap); JS 276 passed; Python 329
+  passed.
 
 ## Verification
 
