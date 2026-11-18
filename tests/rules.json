@@ -433,5 +433,51 @@
         "valid": true
       }
     ]
+  },
+  {
+    "description": "a trailing comment does not swallow what follows",
+    "schema": {
+      "rules": [
+        {
+          "context": ".items[] # each item",
+          "asserts": [
+            {
+              "test": ". > 0 # positive",
+              "message": "item must be positive"
+            },
+            {
+              "test": ". < 10 # small \\",
+              "message": "item must be under 10"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "all hold",
+        "data": {
+          "items": [
+            1,
+            2
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "both asserts still run",
+        "data": {
+          "items": [
+            0,
+            50
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "item must be positive",
+          "item must be under 10"
+        ]
+      }
+    ]
   }
 ]

@@ -123,10 +123,52 @@ def message_expression(message: str) -> str:
     """The jq expression of a `message` (spec section 4)."""
     if message.lstrip().startswith('"'):
         return message
-    escaped = (
-        message.replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
-    )
-    return f'"{escaped}"'
+    out = ['"']
+    i = 0
+    while i < len(message):
+        c = message[i]
+        if c == "\\" and i + 1 < len(message):
+            # A backslash keeps the character after it; `\(...)` is copied unchanged.
+            end = _interpolation_end(message, i + 2) if message[i + 1] == "(" else i + 2
+            out.append(message[i:end])
+            i = end
+        else:
+            out.append(_ESCAPES.get(c, c))
+            i += 1
+    out.append('"')
+    return "".join(out)
+
+
+_ESCAPES = {'"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def _interpolation_end(s: str, i: int) -> int:
+    """The index after the `)` that closes an interpolation whose content starts at `i`."""
+    depth = 1
+    while i < len(s) and depth > 0:
+        c = s[i]
+        if c == '"':
+            i = _string_end(s, i + 1)
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+        i += 1
+    return i
+
+
+def _string_end(s: str, i: int) -> int:
+    """The index after the `"` that closes a jq string literal whose content starts at `i`."""
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and i + 1 < len(s):
+            i = _interpolation_end(s, i + 2) if s[i + 1] == "(" else i + 2
+            continue
+        i += 1
+        if c == '"':
+            break
+    return i
 
 
 def prefix(rule: Rule, item: Item) -> str:
@@ -147,8 +189,9 @@ def _literal(text: str) -> str:
 
 
 def _expr(text: str) -> str:
-    # ⟨x⟩: the text followed by a newline, so a trailing comment cannot swallow what follows.
-    return f"({text}\n)"
+    # ⟨x⟩: the text followed by two newlines, so a trailing comment cannot swallow what
+    # follows, even one that a final backslash continues onto the next line.
+    return f"({text}\n\n)"
 
 
 def _bindings(lets: tuple[tuple[str, str], ...]) -> str:

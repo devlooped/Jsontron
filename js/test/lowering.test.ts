@@ -52,10 +52,10 @@ describe("lowerRuleSet", () => {
         );
         const STR = 'if type == "string" then . elif . == null then "" else tojson end';
         expect(program).toBe(
-            ".root as $root | .node | first((.policy.cap\n), null) as $cap | [ " +
-                "((.orders[]\n) | ((if ([(.lines <= $cap\n)] | length > 0 and all(.[]; . != null and . != false)) " +
-                `then empty else ("[orders] " + (try first((("order \\(.id) over cap"\n) | ${STR}), "") catch "")) end))), ` +
-                "((.\n) | ((if ([(.locked\n)] | length > 0 and all(.[]; . != null and . != false)) " +
+            ".root as $root | .node | first((.policy.cap\n\n), null) as $cap | [ " +
+                "((.orders[]\n\n) | ((if ([(.lines <= $cap\n\n)] | length > 0 and all(.[]; . != null and . != false)) " +
+                `then empty else ("[orders] " + (try first((("order \\(.id) over cap"\n\n) | ${STR}), "") catch "")) end))), ` +
+                "((.\n\n) | ((if ([(.locked\n\n)] | length > 0 and all(.[]; . != null and . != false)) " +
                 'then ".locked" else empty end))) ]',
         );
         expect(usesRoot).toBe(false);
@@ -67,8 +67,8 @@ describe("lowerRuleSet", () => {
                 rules: [{ context: ".a", let: { n: ".n" }, reports: [{ test: "R" }], asserts: [{ test: "A" }] }],
             }),
         );
-        expect(program).toContain("((.a\n) | first((.n\n), null) as $n | ((if ([(A\n)]");
-        expect(program.indexOf("(A\n)")).toBeLessThan(program.indexOf("(R\n)"));
+        expect(program).toContain("((.a\n\n) | first((.n\n\n), null) as $n | ((if ([(A\n\n)]");
+        expect(program.indexOf("(A\n\n)")).toBeLessThan(program.indexOf("(R\n\n)"));
     });
 
     it("uses the prefixed test text, as a JSON string, when there is no message", () => {

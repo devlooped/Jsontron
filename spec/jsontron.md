@@ -28,7 +28,8 @@ be a bare string `"<jq>"`, which stands for `{ "test": "<jq>" }`.
 
 When `message` is absent, the failure message is the text of `test`, taken literally.
 
-`id`, `flag` and `role` are non-empty strings, trimmed of surrounding whitespace. `role` is an
+`id`, `flag` and `role` are strings with at least one non-whitespace character, trimmed of
+surrounding whitespace. `role` is an
 alias of `flag`. `let` names match `[A-Za-z_][A-Za-z0-9_]*` and `root` is reserved.
 `context`, `test` and `let` expressions are non-empty.
 
@@ -89,9 +90,15 @@ quotes and `\(...)` in it are kept as written.
 Otherwise the `message` string is turned into a jq expression:
 
 - If, ignoring leading whitespace, it starts with `"`, it is used as is.
-- Otherwise it is wrapped as a jq string literal: `"` becomes `\"`, and newline, carriage
-  return and tab become `\n`, `\r`, `\t`. Backslashes are kept, so `\(...)` interpolation works
-  in plain text.
+- Otherwise it is wrapped as a jq string literal, reading it left to right:
+  - a backslash and the character after it are copied unchanged, except that
+  - `\(` starts an interpolation, which is copied unchanged up to its matching `)`. Matching
+    counts nested parentheses and skips jq string literals inside the interpolation (which may
+    contain interpolations of their own);
+  - elsewhere, `"` becomes `\"`, and newline, carriage return and tab become `\n`, `\r`, `\t`.
+
+  So `\(...)` interpolation works in plain text, and quotes inside it are jq's own:
+  `order \(.id // "?") is "late"` becomes `"order \(.id // "?") is \"late\""`.
 
 It is evaluated with `.` = the context node and all bindings of the rule in scope. The first
 value it produces is the message: a string as is, `null` as the empty string, any other value
@@ -125,7 +132,8 @@ validated:
 
 Each expression MUST be checked in isolation. Checking only a program assembled from several
 expressions is not enough, since unbalanced text such as `true) , (false` can be valid once
-embedded.
+embedded. An implementation that runs an assembled program (section 7) MUST compile that
+program at build time as well.
 
 ## 7. Reference lowering
 
@@ -134,8 +142,9 @@ The semantics above are equivalent to running one jq program per rule set, with 
 Implementations whose jq engine cannot bind variables at evaluation time run exactly this;
 others MAY evaluate differently as long as they pass the suite.
 
-In the templates, `⟨x⟩` is the text of an expression followed by a newline (so that a trailing
-jq comment cannot swallow what follows), and `⟪s⟫` is `s` as a JSON string literal.
+In the templates, `⟨x⟩` is the text of an expression followed by two newlines, so that a
+trailing jq comment cannot swallow what follows (the second newline ends a comment that a
+final backslash continues onto the next line), and `⟪s⟫` is `s` as a JSON string literal.
 
 ```
 PROGRAM  :=  .root as $root | .node | LETS [ RULE , RULE , ... ]

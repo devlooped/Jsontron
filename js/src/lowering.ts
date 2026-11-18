@@ -21,8 +21,11 @@ export interface LoweredRuleSet {
 const STR = 'if type == "string" then . elif . == null then "" else tojson end';
 const ROOT = /\$root(?![A-Za-z0-9_])/;
 
-/** `⟨x⟩`: the expression and a newline, so that a trailing comment cannot swallow what follows. */
-const text = (expression: string) => `${expression}\n`;
+/**
+ * `⟨x⟩`: the expression and two newlines, so that a trailing comment cannot swallow what
+ * follows, even one that a final backslash continues onto the next line.
+ */
+const text = (expression: string) => `${expression}\n\n`;
 
 const lets = (bindings: readonly Binding[]) =>
     bindings.map((b) => `first((${text(b.expression)}), null) as $${b.name} | `).join("");
