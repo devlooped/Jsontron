@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jsontron"
+version = "0.0.0"
+description = "Schematron-style business rules for JSON Schema (jsonschema), with jq expressions."
+readme = "readme.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Daniel Cazzulino and Contributors" }]
+keywords = ["json-schema", "jsonschema", "jq", "schematron", "validation", "rules"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+dependencies = [
+    # descend and the if/not/contains/unevaluated* applicators derive validators through
+    # evolve(), which Jsontron hooks to find the root document; tested down to 4.18.0.
+    "jsonschema>=4.18",
+    # field aliases, used to keep the extended class for subschemas that declare `$schema`
+    "attrs>=22.2",
+    # libjq 1.8.2, the reference jq of the portable profile
+    "jq>=1.13",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "ruff>=0.6"]
+
+[project.urls]
+Homepage = "https://github.com/devlooped/jsontron"
+Specification = "https://github.com/devlooped/jsontron/blob/main/spec/jsontron.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jsontron"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/jsontron", "tests", "readme.md", "hatch_build.py"]
+
+[tool.hatch.build.hooks.custom]
+path = "hatch_build.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
