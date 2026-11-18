@@ -27,8 +27,8 @@ export function compileRuleSet(schema: SchemaObject, engine: JqEngine): Compiled
     if (ruleSet.rules.length === 0) return undefined;
 
     const { program, usesRoot } = lowerRuleSet(ruleSet);
-    // Each expression is valid on its own; this catches the rare text that is valid alone
-    // but not once embedded, such as a comment that a trailing backslash continues.
+    // Each expression is valid on its own; the assembled program is compiled as well
+    // (spec section 6), in case some text is valid alone but not once embedded.
     check(engine, program, [], "Invalid jq rule set");
 
     return {

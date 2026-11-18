@@ -162,12 +162,22 @@ static class JqEvaluation
         if (trimmed.Length > 0 && trimmed[0] == '"')
             return message;
 
-        // Wrap as a jq string. Preserve \ so jq interpolation (\(.x)) works;
-        // only escape quotes and control characters.
+        // Wrap as a jq string. Outside interpolations, escape quotes and control characters
+        // and let a backslash keep the character after it; copy \(...) unchanged.
         var sb = new StringBuilder(message.Length + 2);
         sb.Append('"');
-        foreach (var c in message)
+        var i = 0;
+        while (i < message.Length)
         {
+            var c = message[i];
+            if (c == '\\' && i + 1 < message.Length)
+            {
+                var end = message[i + 1] == '(' ? InterpolationEnd(message, i + 2) : i + 2;
+                sb.Append(message, i, end - i);
+                i = end;
+                continue;
+            }
+
             switch (c)
             {
                 case '"':
@@ -186,10 +196,60 @@ static class JqEvaluation
                     sb.Append(c);
                     break;
             }
+
+            i++;
         }
 
         sb.Append('"');
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Returns the index after the <c>)</c> that closes an interpolation whose content starts at <paramref name="i"/>.
+    /// </summary>
+    static int InterpolationEnd(string s, int i)
+    {
+        var depth = 1;
+        while (i < s.Length && depth > 0)
+        {
+            var c = s[i];
+            if (c == '"')
+            {
+                i = StringEnd(s, i + 1);
+                continue;
+            }
+
+            if (c == '(')
+                depth++;
+            else if (c == ')')
+                depth--;
+
+            i++;
+        }
+
+        return i;
+    }
+
+    /// <summary>
+    /// Returns the index after the <c>"</c> that closes a jq string literal whose content starts at <paramref name="i"/>.
+    /// </summary>
+    static int StringEnd(string s, int i)
+    {
+        while (i < s.Length)
+        {
+            var c = s[i];
+            if (c == '\\' && i + 1 < s.Length)
+            {
+                i = s[i + 1] == '(' ? InterpolationEnd(s, i + 2) : i + 2;
+                continue;
+            }
+
+            i++;
+            if (c == '"')
+                break;
+        }
+
+        return i;
     }
 
     public static JqExpression ParseExpression(string expression, string role)

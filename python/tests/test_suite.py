@@ -14,15 +14,6 @@ from jsontron import JsontronValidator
 SUITE = Path(__file__).resolve().parents[2] / "tests"
 JSONTRON = {"rules", "assert", "report"}
 
-# Groups where the suite and the specification disagree, reported rather than worked around.
-# Strict: once the suite or the specification is corrected, the pass shows up as a failure here.
-DISCREPANCIES = {
-    "locations: under properties and items, . is the nested value and $root the document": (
-        'spec section 4 escapes every " of a plain-text message, also inside \\(...), and '
-        'jq 1.8.2 rejects \\" there: "\\(.id // \\"?\\")" is a build error, not a valid schema'
-    ),
-}
-
 
 def _files() -> list[Path]:
     files = sorted(p for p in SUITE.glob("*.json") if p.name != "schema.json")
@@ -40,9 +31,7 @@ def _cases() -> tuple[list[Any], list[Any]]:
                 continue
             for test in group["tests"]:
                 test_id = f"{name}: {test['description']}"
-                reason = DISCREPANCIES.get(name)
-                marks = [pytest.mark.xfail(reason=reason, strict=True)] if reason else []
-                tests.append(pytest.param(group["schema"], test, id=test_id, marks=marks))
+                tests.append(pytest.param(group["schema"], test, id=test_id))
     return builds, tests
 
 

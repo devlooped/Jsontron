@@ -135,10 +135,12 @@ describe("Ajv keywords", () => {
         expect(() => ajv.compile({ let: { x: "$y" } })).toThrow(/Invalid jq in 'let\.x'/);
     });
 
-    it("rejects an expression that is valid alone but not once embedded", async () => {
+    it("keeps a comment that ends in a backslash from swallowing the program", async () => {
         const ajv = await newAjv();
         // jq 1.8 continues a comment onto the next line after a trailing backslash.
-        expect(() => ajv.compile({ assert: ". # comment \\" })).toThrow(/Invalid jq rule set/);
+        const validate = ajv.compile({ assert: ". > 0 # comment \\" });
+        expect(validate(1)).toBe(true);
+        expect(validate(0)).toBe(false);
     });
 
     it("keeps strict mode on for other unknown keywords", async () => {

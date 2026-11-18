@@ -246,5 +246,66 @@
         "valid": true
       }
     ]
+  },
+  {
+    "description": "quotes inside an interpolation are not escaped",
+    "schema": {
+      "assert": {
+        "test": ".ok",
+        "message": "order \\(.id // \"?\") has \"\\(.n | tostring + \"!\")\" lines"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "n": 3
+        },
+        "valid": false,
+        "errors": [
+          "order ? has \"3!\" lines"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a parenthesis in a string inside an interpolation does not end it",
+    "schema": {
+      "assert": {
+        "test": ".ok",
+        "message": "v=\\(.s | ltrimstr(\"(\") | rtrimstr(\")\")) \"end\""
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "s": "(x)"
+        },
+        "valid": false,
+        "errors": [
+          "v=x \"end\""
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a backslash in plain text keeps the character after it",
+    "schema": {
+      "assert": {
+        "test": ".ok",
+        "message": "say \\\"hi\\\" \\\\ done"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "say \"hi\" \\ done"
+        ]
+      }
+    ]
   }
 ]
