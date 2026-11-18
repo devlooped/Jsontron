@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="src/Jsontron/Jsontron.csproj" />
-  <Project Path="src/Tests/Tests.csproj" />
+  <Project Path="dotnet/Jsontron/Jsontron.csproj" />
+  <Project Path="dotnet/Tests/Tests.csproj" />
 </Solution>
