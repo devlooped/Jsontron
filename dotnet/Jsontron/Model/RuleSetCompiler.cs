@@ -55,8 +55,7 @@ static class RuleSetCompiler
             if (string.IsNullOrWhiteSpace(expr))
                 throw new JsonSchemaException($"'{keyword}' string must not be empty.");
 
-            // Shorthand: test and message source are the same expression text.
-            return new AssertSpec(expr, expr);
+            return new AssertSpec(expr, null);
         }
 
         if (value.ValueKind is not JsonValueKind.Object)
@@ -70,18 +69,13 @@ static class RuleSetCompiler
         if (string.IsNullOrWhiteSpace(test))
             throw new JsonSchemaException($"'{keyword}' test must not be empty.");
 
-        string message;
+        string? message = null;
         if (value.TryGetProperty("message", out var messageEl))
         {
             if (messageEl.ValueKind is not JsonValueKind.String)
                 throw new JsonSchemaException($"'{keyword}' message must be a string.");
 
-            message = messageEl.GetString()
-                ?? throw new JsonSchemaException($"'{keyword}' message must not be null.");
-        }
-        else
-        {
-            message = test;
+            message = messageEl.GetString();
         }
 
         var id = ParseOptionalLabel(value, "id", $"'{keyword}' id");
@@ -219,20 +213,14 @@ static class RuleSetCompiler
                 throw new JsonSchemaException(
                     $"'rules[{ruleIndex}].{name}[{itemIndex}].test' must not be empty.");
 
-            string message;
+            string? message = null;
             if (el.TryGetProperty("message", out var messageEl))
             {
                 if (messageEl.ValueKind is not JsonValueKind.String)
                     throw new JsonSchemaException(
                         $"'rules[{ruleIndex}].{name}[{itemIndex}].message' must be a string.");
 
-                message = messageEl.GetString()
-                    ?? throw new JsonSchemaException(
-                        $"'rules[{ruleIndex}].{name}[{itemIndex}].message' must not be null.");
-            }
-            else
-            {
-                message = test;
+                message = messageEl.GetString();
             }
 
             var itemId = ParseOptionalLabel(el, "id", $"'rules[{ruleIndex}].{name}[{itemIndex}].id'");
@@ -352,15 +340,15 @@ static class RuleSetCompiler
             foreach (var assert in rule.Asserts)
             {
                 var test = JqEvaluation.ParseExpression(assert.Test, "test");
-                var message = JqEvaluation.ParseMessage(assert.Message);
-                asserts.Add(new CompiledAssert(test, message, negate: false, assert.Id, assert.Flag));
+                var message = assert.Message is null ? null : JqEvaluation.ParseMessage(assert.Message);
+                asserts.Add(new CompiledAssert(test, assert.Test, message, negate: false, assert.Id, assert.Flag));
             }
 
             foreach (var report in rule.Reports)
             {
                 var test = JqEvaluation.ParseExpression(report.Test, "test");
-                var message = JqEvaluation.ParseMessage(report.Message);
-                asserts.Add(new CompiledAssert(test, message, negate: true, report.Id, report.Flag));
+                var message = report.Message is null ? null : JqEvaluation.ParseMessage(report.Message);
+                asserts.Add(new CompiledAssert(test, report.Test, message, negate: true, report.Id, report.Flag));
             }
 
             var lets = CompileLets(rule.Lets);

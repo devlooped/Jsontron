@@ -38,11 +38,12 @@ public sealed class ReportKeyword : IKeywordHandler
             lets = RuleSetCompiler.ParseLet(letEl);
 
         keyword.Value = RuleSetCompiler.CompileSugarOnly([], reports, lets);
+        FailureKeyword.Build(keyword, context);
     }
 
     public KeywordEvaluation Evaluate(KeywordData keyword, EvaluationContext context)
     {
         var ruleSet = (CompiledRuleSet)keyword.Value!;
-        return JqEvaluation.Evaluate(Name, ruleSet, context);
+        return JqEvaluation.Evaluate(keyword, ruleSet, context);
     }
 }
