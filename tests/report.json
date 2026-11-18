@@ -1,0 +1,155 @@
+[
+  {
+    "description": "report fails when the test is truthy",
+    "schema": {
+      "report": {
+        "test": ".total < 0",
+        "message": "negative total"
+      }
+    },
+    "tests": [
+      {
+        "description": "positive total",
+        "data": {
+          "total": 5
+        },
+        "valid": true
+      },
+      {
+        "description": "negative total",
+        "data": {
+          "total": -1
+        },
+        "valid": false,
+        "errors": [
+          "negative total"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "string form: the message is the expression text",
+    "schema": {
+      "report": ".forbidden == true"
+    },
+    "tests": [
+      {
+        "description": "not set",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "set",
+        "data": {
+          "forbidden": true
+        },
+        "valid": false,
+        "errors": [
+          ".forbidden == true"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a report whose test yields nothing does not fail",
+    "schema": {
+      "report": {
+        "test": ".tags[]",
+        "message": "has tags"
+      }
+    },
+    "tests": [
+      {
+        "description": "empty stream",
+        "data": {
+          "tags": []
+        },
+        "valid": true
+      },
+      {
+        "description": "truthy values",
+        "data": {
+          "tags": [
+            "a"
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "has tags"
+        ]
+      },
+      {
+        "description": "a false value makes it not truthy",
+        "data": {
+          "tags": [
+            "a",
+            false
+          ]
+        },
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "array form",
+    "schema": {
+      "report": [
+        {
+          "test": ".a",
+          "message": "a is set"
+        },
+        {
+          "test": ".b",
+          "message": "b is set"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "none set",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "both set",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": false,
+        "errors": [
+          "a is set",
+          "b is set"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "regular expression in a report",
+    "schema": {
+      "report": {
+        "test": ".password | test(\"password\"; \"i\")",
+        "message": "password must not contain the word 'password'"
+      }
+    },
+    "tests": [
+      {
+        "description": "clean",
+        "data": {
+          "password": "s3cret"
+        },
+        "valid": true
+      },
+      {
+        "description": "contains the word",
+        "data": {
+          "password": "myPassword1"
+        },
+        "valid": false,
+        "errors": [
+          "password must not contain the word 'password'"
+        ]
+      }
+    ]
+  }
+]

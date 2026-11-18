@@ -1,0 +1,437 @@
+[
+  {
+    "description": "context selects nodes, asserts run on each, $root is the document",
+    "schema": {
+      "type": "object",
+      "rules": [
+        {
+          "context": ".orders[] | select(.total > 1000)",
+          "asserts": [
+            {
+              "test": ".discount >= ($root.policy.minHighValueDiscount // 0.1)",
+              "message": "High-value order \\(.id) discount \\(.discount) is below policy"
+            },
+            {
+              "test": ".customer.id | IN($root.approvedCustomers[])",
+              "message": "Customer \\(.customer.id) is not on the approved list"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "high-value order within policy and approved",
+        "data": {
+          "policy": {
+            "minHighValueDiscount": 0.15
+          },
+          "approvedCustomers": [
+            "c1",
+            "c2"
+          ],
+          "orders": [
+            {
+              "id": "O-1",
+              "total": 1500,
+              "discount": 0.2,
+              "customer": {
+                "id": "c1"
+              }
+            },
+            {
+              "id": "O-2",
+              "total": 50,
+              "discount": 0,
+              "customer": {
+                "id": "unknown"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "discount below policy",
+        "data": {
+          "policy": {
+            "minHighValueDiscount": 0.15
+          },
+          "approvedCustomers": [
+            "c1"
+          ],
+          "orders": [
+            {
+              "id": "O-1",
+              "total": 1500,
+              "discount": 0.05,
+              "customer": {
+                "id": "c1"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "High-value order O-1 discount 0.05 is below policy"
+        ]
+      },
+      {
+        "description": "both asserts fail on the same node",
+        "data": {
+          "policy": {
+            "minHighValueDiscount": 0.15
+          },
+          "approvedCustomers": [
+            "acme"
+          ],
+          "orders": [
+            {
+              "id": "O-1001",
+              "total": 2500,
+              "discount": 0.05,
+              "customer": {
+                "id": "initech"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "High-value order O-1001 discount 0.05 is below policy",
+          "Customer initech is not on the approved list"
+        ]
+      },
+      {
+        "description": "policy default applies when missing",
+        "data": {
+          "policy": {},
+          "approvedCustomers": [
+            "c1"
+          ],
+          "orders": [
+            {
+              "id": "O-1",
+              "total": 2000,
+              "discount": 0.1,
+              "customer": {
+                "id": "c1"
+              }
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "one failure per failing context node",
+        "data": {
+          "policy": {},
+          "approvedCustomers": [
+            "c1"
+          ],
+          "orders": [
+            {
+              "id": "A",
+              "total": 2000,
+              "discount": 0,
+              "customer": {
+                "id": "c1"
+              }
+            },
+            {
+              "id": "B",
+              "total": 3000,
+              "discount": 0.01,
+              "customer": {
+                "id": "c1"
+              }
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "High-value order A discount 0 is below policy",
+          "High-value order B discount 0.01 is below policy"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a context that matches nothing is vacuously valid",
+    "schema": {
+      "rules": [
+        {
+          "context": ".items[]?",
+          "asserts": [
+            {
+              "test": "false",
+              "message": "never"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "no items property",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "empty items",
+        "data": {
+          "items": []
+        },
+        "valid": true
+      },
+      {
+        "description": "one item",
+        "data": {
+          "items": [
+            1
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "never"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "every rule runs, there is no shadowing between rules",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".a == 1",
+              "message": "a must be 1"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".b == 2",
+              "message": "b must be 2"
+            }
+          ]
+        },
+        {
+          "context": ".list[]",
+          "asserts": [
+            {
+              "test": ". > 0",
+              "message": "item \\(.) must be positive"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "all rules pass",
+        "data": {
+          "a": 1,
+          "b": 2,
+          "list": [
+            1,
+            2
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "all rules fail",
+        "data": {
+          "a": 0,
+          "b": 0,
+          "list": [
+            -1,
+            5,
+            -2
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "a must be 1",
+          "b must be 2",
+          "item -1 must be positive",
+          "item -2 must be positive"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "truthiness: at least one value and none false or null",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".values[]",
+              "message": "not truthy"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "all values truthy",
+        "data": {
+          "values": [
+            1,
+            "a",
+            true
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "zero and empty string are truthy in jq",
+        "data": {
+          "values": [
+            0,
+            ""
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "an empty stream is not truthy",
+        "data": {
+          "values": []
+        },
+        "valid": false,
+        "errors": [
+          "not truthy"
+        ]
+      },
+      {
+        "description": "a false among the values",
+        "data": {
+          "values": [
+            true,
+            false,
+            true
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "not truthy"
+        ]
+      },
+      {
+        "description": "a null among the values",
+        "data": {
+          "values": [
+            1,
+            null
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "not truthy"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a rule with reports only",
+    "schema": {
+      "rules": [
+        {
+          "context": ".orders[]",
+          "reports": [
+            {
+              "test": ".total < 0",
+              "message": "order \\(.id) has negative total"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "no negative totals",
+        "data": {
+          "orders": [
+            {
+              "id": 1,
+              "total": 5
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "a negative total",
+        "data": {
+          "orders": [
+            {
+              "id": 1,
+              "total": 5
+            },
+            {
+              "id": 2,
+              "total": -5
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "order 2 has negative total"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "asserts are reported before reports within a rule",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "reports": [
+            {
+              "test": ".bad",
+              "message": "report failed"
+            }
+          ],
+          "asserts": [
+            {
+              "test": ".good",
+              "message": "assert failed"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "both fail",
+        "data": {
+          "bad": true,
+          "good": false
+        },
+        "valid": false,
+        "errors": [
+          "assert failed",
+          "report failed"
+        ]
+      },
+      {
+        "description": "neither fails",
+        "data": {
+          "bad": false,
+          "good": true
+        },
+        "valid": true
+      }
+    ]
+  }
+]

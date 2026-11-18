@@ -1,0 +1,250 @@
+[
+  {
+    "description": "plain text is wrapped as a jq string",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "Discount too low"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "Discount too low"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "interpolation works in plain text",
+    "schema": {
+      "assert": {
+        "test": ".qty <= .cap",
+        "message": "Line \\(.sku): qty \\(.qty) exceeds cap \\(.cap)"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "sku": "A1",
+          "qty": 5,
+          "cap": 2
+        },
+        "valid": false,
+        "errors": [
+          "Line A1: qty 5 exceeds cap 2"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "double quotes inside plain text are kept",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "field \"a\" is required"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "field \"a\" is required"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "newline and tab in plain text are kept",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "line one\nline two\tend"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "line one\nline two\tend"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a message starting with a quote is a jq expression",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "\"got \" + (.b | tostring)"
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "b": 7
+        },
+        "valid": false,
+        "errors": [
+          "got 7"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "leading whitespace before the quote is ignored",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "  \"x\" + \"y\""
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "xy"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "non-string message results",
+    "schema": {
+      "assert": [
+        {
+          "test": ".a",
+          "message": "\"\" | null"
+        },
+        {
+          "test": ".a",
+          "message": "\"\" | {k: 1}"
+        },
+        {
+          "test": ".a",
+          "message": "\"\" | [1, 2]"
+        },
+        {
+          "test": ".a",
+          "message": "\"\" | 42"
+        },
+        {
+          "test": ".a",
+          "message": "\"\" | true"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "null is empty, others are JSON text",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "",
+          "{\"k\":1}",
+          "[1,2]",
+          "42",
+          "true"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "a message that fails or yields nothing is empty",
+    "schema": {
+      "assert": [
+        {
+          "test": ".a",
+          "message": "\"x\" | error"
+        },
+        {
+          "test": ".a",
+          "message": "\"x\" | empty"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "two empty messages",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "",
+          ""
+        ]
+      }
+    ]
+  },
+  {
+    "description": "only the first message value is used",
+    "schema": {
+      "assert": {
+        "test": ".a",
+        "message": "\"one\", \"two\""
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {},
+        "valid": false,
+        "errors": [
+          "one"
+        ]
+      }
+    ]
+  },
+  {
+    "description": "the message sees let bindings and $root",
+    "schema": {
+      "properties": {
+        "item": {
+          "let": {
+            "who": ".owner"
+          },
+          "assert": {
+            "test": ".ok",
+            "message": "\\($who) / \\($root.name)"
+          }
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "fails",
+        "data": {
+          "name": "doc",
+          "item": {
+            "owner": "ann"
+          }
+        },
+        "valid": false,
+        "errors": [
+          "ann / doc"
+        ]
+      },
+      {
+        "description": "passes",
+        "data": {
+          "name": "doc",
+          "item": {
+            "owner": "ann",
+            "ok": true
+          }
+        },
+        "valid": true
+      }
+    ]
+  }
+]
