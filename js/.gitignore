@@ -1,0 +1,5 @@
+node_modules/
+dist/
+*.tgz
+# The root .gitignore (synced from upstream) ignores lock files; npm ci needs this one.
+!package-lock.json
