@@ -10,7 +10,7 @@
             "type": "object",
             "assert": {
               "test": ".method != \"air\" or .weightKg <= $root.limits.maxAirKg",
-              "message": "Air shipment \\(.id // \"?\") exceeds max air weight"
+              "message": "\"Air shipment \\(.id // \"?\") exceeds max air weight\""
             }
           }
         }

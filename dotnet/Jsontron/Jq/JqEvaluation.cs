@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Devlooped;
 using Json.Schema;
+using Jsontron.Keywords;
 
 namespace Jsontron;
 
@@ -10,9 +11,9 @@ static class JqEvaluation
     /// <summary>
     /// Evaluates a compiled rule set against the current evaluation context.
     /// Binds <c>$root</c> to the document root and applies any schema-level / rule-level
-    /// <c>let</c> bindings.
+    /// <c>let</c> bindings. Each failure, or the evaluation error, is reported as its own error.
     /// </summary>
-    public static KeywordEvaluation Evaluate(string keyword, CompiledRuleSet ruleSet, EvaluationContext context)
+    public static KeywordEvaluation Evaluate(KeywordData keyword, CompiledRuleSet ruleSet, EvaluationContext context)
     {
         if (ruleSet.IsDelegated || ruleSet.Rules.Count == 0)
             return KeywordEvaluation.Ignore;
@@ -42,7 +43,9 @@ static class JqEvaluation
                             continue;
 
                         failures ??= [];
-                        var message = EvaluateMessage(assert.Message, node, ruleVariables);
+                        var message = assert.Message is null
+                            ? assert.TestText
+                            : EvaluateMessage(assert.Message, node, ruleVariables);
                         failures.Add(ComposePrefix(rule.Id, assert.Id, assert.Flag) + message);
                     }
                 }
@@ -50,29 +53,12 @@ static class JqEvaluation
         }
         catch (JqException ex)
         {
-            return new KeywordEvaluation
-            {
-                Keyword = keyword,
-                IsValid = false,
-                Error = ex.Message
-            };
+            return FailureKeyword.Fail(keyword, context, [ex.Message]);
         }
 
-        if (failures is null)
-        {
-            return new KeywordEvaluation
-            {
-                Keyword = keyword,
-                IsValid = true
-            };
-        }
-
-        return new KeywordEvaluation
-        {
-            Keyword = keyword,
-            IsValid = false,
-            Error = string.Join("; ", failures)
-        };
+        return failures is null
+            ? new KeywordEvaluation { Keyword = keyword.Handler.Name, IsValid = true }
+            : FailureKeyword.Fail(keyword, context, failures);
     }
 
     /// <summary>
