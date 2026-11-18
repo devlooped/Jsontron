@@ -35,6 +35,19 @@ expressions are [jq](https://jqlang.org), evaluated by
 - Cross-cutting rules stay in the schema, next to the data they describe.
 - jq expressions are parsed once when the schema is built, then reused.
 
+## Implementations
+
+The keywords and their semantics are defined by the [specification](spec/jsontron.md) and
+checked by a shared [conformance suite](tests/readme.md) that every implementation runs.
+
+| Language | Package | JSON Schema library | jq engine |
+|----------|---------|---------------------|-----------|
+| .NET | [Jsontron](https://www.nuget.org/packages/Jsontron) ([source](dotnet)) | [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net) | [Devlooped.JQSharp](https://www.nuget.org/packages/Devlooped.JQSharp) |
+| JavaScript / TypeScript | [ajv-jsontron](js/readme.md) | [Ajv](https://ajv.js.org) | [jq-wasm](https://www.npmjs.com/package/jq-wasm) |
+| Python | [jsontron](python/readme.md) | [jsonschema](https://python-jsonschema.readthedocs.io) | [jq](https://pypi.org/project/jq/) |
+
+The rest of this page uses .NET for its examples; the schemas are the same in every language.
+
 ## Quick start
 
 ```csharp
@@ -157,7 +170,7 @@ Forms accepted:
 
 | JSON | Meaning |
 |------|---------|
-| `"assert": "<jq>"` | One assert; test and message source are that expression |
+| `"assert": "<jq>"` | One assert; the failure message is the expression text |
 | `"assert": { "test", "message" }` | Explicit message (still a jq string expression) |
 | `"assert": [ ... ]` | Several asserts, all on the same `context: "."` rule |
 
@@ -363,6 +376,8 @@ Keyword syntax is also published as [`schemas/jsontron-0.2.json`](schemas/jsontr
 - **Build-time compile**: invalid keyword shape or invalid jq fails when the schema is built, not on the first instance.
 - **No rule shadowing** (v1): every rule runs (closer to Schematron 2025 `group` than classic pattern shadowing).
 - **Empty context**: if `context` matches nothing, asserts do not run — vacuously valid.
+- **One error per failure**: each failed assert or report is its own error. In .NET they are
+  child results of the schema object (`Details`), at `<schema path>/<keyword>`.
 - **Stack**: JsonSchema.Net 9.x + Devlooped.JQSharp 1.0.2+ (evaluation-time variables for `$root`).
 
 <!-- #content -->

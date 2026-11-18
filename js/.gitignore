@@ -1,5 +1,7 @@
 node_modules/
 dist/
 *.tgz
+# copied from the repository root when packing
+/license.txt
 # The root .gitignore (synced from upstream) ignores lock files; npm ci needs this one.
 !package-lock.json

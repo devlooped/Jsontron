@@ -1,0 +1,76 @@
+# Builds and tests the JavaScript implementation (js/) against the conformance suite,
+# and publishes it to npm when a release is published.
+# Publishing uses npm trusted publishing (OIDC): configure the trusted publisher for the
+# ajv-jsontron package on npmjs.com with repository devlooped/Jsontron and workflow js.yml.
+
+name: js
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, 'feature/*', 'rel/*' ]
+    paths: [ 'js/**', 'tests/**', 'schemas/**', '.github/workflows/js.yml' ]
+  pull_request:
+    paths: [ 'js/**', 'tests/**', 'schemas/**', '.github/workflows/js.yml' ]
+  release:
+    types: [released]
+
+defaults:
+  run:
+    working-directory: js
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [ 20, 22, 24 ]
+    steps:
+      - name: 🤘 checkout
+        uses: actions/checkout@v4
+
+      - name: ⚙ node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: js/package-lock.json
+
+      - name: 📦 install
+        run: npm ci
+
+      - name: 🙏 build
+        run: npm run build
+
+      - name: 🧪 test
+        run: npm test
+
+  publish:
+    needs: test
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: 🤘 checkout
+        uses: actions/checkout@v4
+
+      - name: ⚙ node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: 📦 install
+        run: npm ci
+
+      - name: 🏷 version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
+
+      - name: 🙏 build
+        run: npm run build
+
+      - name: 🚀 publish
+        run: npm publish --provenance --access public
