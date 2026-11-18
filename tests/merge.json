@@ -217,5 +217,48 @@
         ]
       }
     ]
+  },
+  {
+    "description": "report sugar merges into the existing context \".\" rule",
+    "schema": {
+      "rules": [
+        {
+          "id": "root",
+          "context": ".",
+          "asserts": [
+            {
+              "test": ".value > 0",
+              "message": "value must be positive"
+            }
+          ]
+        }
+      ],
+      "report": {
+        "test": ".forbidden == true",
+        "message": "forbidden"
+      }
+    },
+    "tests": [
+      {
+        "description": "both hold",
+        "data": {
+          "value": 1,
+          "forbidden": false
+        },
+        "valid": true
+      },
+      {
+        "description": "both fail, the report joins the rule and takes its id",
+        "data": {
+          "value": -1,
+          "forbidden": true
+        },
+        "valid": false,
+        "errors": [
+          "[root] value must be positive",
+          "[root] forbidden"
+        ]
+      }
+    ]
   }
 ]

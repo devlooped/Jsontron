@@ -340,5 +340,69 @@
       "assert": "true"
     },
     "buildError": true
+  },
+  {
+    "description": "report must be a string, object or array",
+    "schema": {
+      "report": 42
+    },
+    "buildError": true
+  },
+  {
+    "description": "id must not be blank",
+    "schema": {
+      "assert": {
+        "test": "true",
+        "id": "   "
+      }
+    },
+    "buildError": true
+  },
+  {
+    "description": "flag and role are mutually exclusive on a rule item",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": "true",
+              "flag": "a",
+              "role": "b"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
+  },
+  {
+    "description": "let names cannot start with a digit",
+    "schema": {
+      "let": {
+        "1bad": "."
+      },
+      "assert": "true"
+    },
+    "buildError": true
+  },
+  {
+    "description": "rule-level let cannot bind root",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "root": "."
+          },
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "buildError": true
   }
 ]

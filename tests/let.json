@@ -408,5 +408,42 @@
         "valid": true
       }
     ]
+  },
+  {
+    "description": "let with report sugar alone",
+    "schema": {
+      "let": {
+        "cap": ".limits.max"
+      },
+      "report": {
+        "test": ".value > $cap",
+        "message": "value \\(.value) exceeds \\($cap)"
+      }
+    },
+    "tests": [
+      {
+        "description": "under the cap",
+        "data": {
+          "limits": {
+            "max": 10
+          },
+          "value": 5
+        },
+        "valid": true
+      },
+      {
+        "description": "over the cap",
+        "data": {
+          "limits": {
+            "max": 10
+          },
+          "value": 15
+        },
+        "valid": false,
+        "errors": [
+          "value 15 exceeds 10"
+        ]
+      }
+    ]
   }
 ]
