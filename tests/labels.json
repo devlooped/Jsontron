@@ -204,5 +204,54 @@
         ]
       }
     ]
+  },
+  {
+    "description": "labels on a rule report",
+    "schema": {
+      "rules": [
+        {
+          "id": "rule-x",
+          "context": ".items[]",
+          "reports": [
+            {
+              "id": "neg",
+              "role": "error",
+              "test": ".qty < 0",
+              "message": "negative qty"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "no negative qty",
+        "data": {
+          "items": [
+            {
+              "qty": 1
+            }
+          ]
+        },
+        "valid": true
+      },
+      {
+        "description": "negative qty",
+        "data": {
+          "items": [
+            {
+              "qty": -1
+            },
+            {
+              "qty": 2
+            }
+          ]
+        },
+        "valid": false,
+        "errors": [
+          "[rule-x][neg][flag=error] negative qty"
+        ]
+      }
+    ]
   }
 ]

@@ -8,8 +8,7 @@ namespace Jsontron;
 /// <remarks>
 /// <paramref name="message"/> is <see langword="null"/> when the item has no <c>message</c>:
 /// its failure text is then <paramref name="testText"/>, taken literally.
-/// </remarks>
-/// <remarks>
+/// <para/>
 /// When <paramref name="negate"/> is <see langword="true"/>, this represents a
 /// <c>report</c>: it fails when the test IS jq-truthy (Schematron report semantics).
 /// Otherwise it fails when the test is NOT truthy (Schematron assert semantics).

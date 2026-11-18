@@ -151,5 +151,39 @@
         ]
       }
     ]
+  },
+  {
+    "description": "array form mixes strings and objects",
+    "schema": {
+      "report": [
+        ".a < 0",
+        {
+          "test": ".b < 0",
+          "message": "b must not be negative"
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "none fires",
+        "data": {
+          "a": 1,
+          "b": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "both fire",
+        "data": {
+          "a": -1,
+          "b": -1
+        },
+        "valid": false,
+        "errors": [
+          ".a < 0",
+          "b must not be negative"
+        ]
+      }
+    ]
   }
 ]
