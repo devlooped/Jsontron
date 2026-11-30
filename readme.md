@@ -29,7 +29,7 @@ the document root, or select a subset of nodes and assert something about each.
 [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net): Schematron-style
 `rules`, `assert`, `report`, and `let` keywords whose `context` and `test`
 expressions are [jq](https://jqlang.org), evaluated by
-[Devlooped.JQSharp](https://www.nuget.org/packages/Devlooped.JQSharp).
+[JQLite](https://github.com/devlooped/jqlite).
 
 - Structural validation stays with JSON Schema.
 - Cross-cutting rules stay in the schema, next to the data they describe.
@@ -42,9 +42,9 @@ checked by a shared [conformance suite](tests/readme.md) that every implementati
 
 | Language | Package | JSON Schema library | jq engine |
 |----------|---------|---------------------|-----------|
-| .NET | [Jsontron](https://www.nuget.org/packages/Jsontron) ([source](dotnet)) | [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net) | [Devlooped.JQSharp](https://www.nuget.org/packages/Devlooped.JQSharp) |
-| JavaScript / TypeScript | [ajv-jsontron](js/readme.md) | [Ajv](https://ajv.js.org) | [jq-wasm](https://www.npmjs.com/package/jq-wasm) |
-| Python | [jsontron](python/readme.md) | [jsonschema](https://python-jsonschema.readthedocs.io) | [jq](https://pypi.org/project/jq/) |
+| .NET | [Jsontron](https://www.nuget.org/packages/Jsontron) ([source](dotnet)) | [JsonSchema.Net](https://www.nuget.org/packages/JsonSchema.Net) | [JQLite](https://www.nuget.org/packages/JQLite) |
+| JavaScript / TypeScript | [@devlooped/jsontron](js/readme.md) | [Ajv](https://ajv.js.org) | [@devlooped/jqlite](https://www.npmjs.com/package/@devlooped/jqlite) |
+| Python | [jsontron](python/readme.md) | [jsonschema](https://python-jsonschema.readthedocs.io) | [devlooped-jqlite](https://pypi.org/project/devlooped-jqlite/) |
 
 The rest of this page uses .NET for its examples; the schemas are the same in every language.
 
@@ -378,7 +378,7 @@ Keyword syntax is also published as [`schemas/jsontron-0.2.json`](schemas/jsontr
 - **Empty context**: if `context` matches nothing, asserts do not run — vacuously valid.
 - **One error per failure**: each failed assert or report is its own error. In .NET they are
   child results of the schema object (`Details`), at `<schema path>/<keyword>`.
-- **Stack**: JsonSchema.Net 9.x + Devlooped.JQSharp 1.0.2+ (evaluation-time variables for `$root`).
+- **Stack**: JsonSchema.Net 9.x + JQLite 1.0+ (evaluation-time variables for `$root`).
 
 <!-- #content -->
 ---

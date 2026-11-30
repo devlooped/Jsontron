@@ -1,27 +1,26 @@
-# ajv-jsontron
+# Jsontron for JavaScript / TypeScript
 
 [Jsontron](../readme.md) for [Ajv](https://ajv.js.org): Schematron-style `rules`, `assert`,
 `report` and `let` keywords for JSON Schema (draft 2020-12), whose `context` and `test`
-expressions are [jq](https://jqlang.org). jq runs as real jq 1.8 compiled to WebAssembly
-([`jq-wasm`](https://www.npmjs.com/package/jq-wasm)).
+expressions are [jq](https://jqlang.org), evaluated in-process by
+[`@devlooped/jqlite`](https://www.npmjs.com/package/@devlooped/jqlite) (pure TypeScript, no
+WebAssembly or native dependencies).
 
 - Structural validation stays with JSON Schema; cross-field business rules sit next to it.
 - Implements the [Jsontron 0.2 specification](../spec/jsontron.md) and passes its
   [conformance suite](../tests/readme.md).
-- Every jq expression is checked when the schema is compiled; Ajv strict mode stays on.
+- Fully synchronous in Node.js 20+ and browsers; Ajv strict mode stays on.
 
 ## Quick start
 
 ```sh
-npm install ajv ajv-jsontron
+npm install ajv @devlooped/jsontron
 ```
 
 ```js
 import Ajv2020 from "ajv/dist/2020.js";
-import { loadJsontron } from "ajv-jsontron";
+import { addJsontron } from "@devlooped/jsontron";
 
-// Once per process: loads the jq WebAssembly module.
-const addJsontron = await loadJsontron();
 const ajv = addJsontron(new Ajv2020({ allErrors: true }));
 
 const validate = ajv.compile({
@@ -64,15 +63,15 @@ console.log(validate.errors.map((e) => e.message));
 The keywords, messages, labels and `let` bindings are described in the
 [root readme](../readme.md#keywords) and defined by the [specification](../spec/jsontron.md).
 
-## Loading is asynchronous, validation is not
+## Behaviour
 
-`loadJsontron()` returns a promise because WebAssembly modules load asynchronously. It
-resolves to `addJsontron(ajv)`, which adds the four keywords to any Ajv instance and returns
-it. From then on everything is synchronous, as Ajv requires: `ajv.compile` checks every jq
-expression and throws a `JsontronSchemaError` for an invalid keyword value or invalid jq,
-and validation runs jq synchronously.
-
-Load once and reuse `addJsontron` for every Ajv instance.
+- `addJsontron(ajv)` adds the four keywords (`rules`, `assert`, `report`, `let`) to any Ajv
+  instance and returns it.
+- `ajv.compile` validates every Jsontron keyword value and parses every jq expression in
+  isolation, throwing a `JsontronSchemaError` for invalid keyword shapes or invalid jq.
+- Each schema object with a rule set lowers to one compiled `jqlite` expression
+  ([reference lowering](../spec/jsontron.md#7-reference-lowering)) and is reused on every
+  validation. The root document is passed in only when an expression references `$root`.
 
 ## Errors
 
@@ -89,56 +88,17 @@ else `assert`, else `report`. A jq error while evaluating (in a `let`, `context`
 discards the failures of that rule set and raises a single error whose `params` is
 `{ evaluationError: "<jq error text>" }`.
 
-## The jq engine
-
-The default engine is `jq-wasm`. Pass another one with the `engine` option; it implements
-`JqEngine`:
-
-```ts
-interface JqEngine {
-  /** Throws JqCompileError when `expression` is not valid jq with these variables declared. Never runs it. */
-  check(expression: string, variables: readonly string[]): void;
-  /** Runs `program` on `input` and returns its first output; throws JqRuntimeError on a jq error. */
-  run(program: string, input: unknown): unknown;
-}
-```
-
-Each schema object becomes one jq program (the
-[reference lowering](../spec/jsontron.md#7-reference-lowering)): input `{ root, node }`,
-output the array of failure texts. An engine only has to compile and run plain jq.
-
-### Browsers
-
-In Node.js and in bundlers that serve `.wasm` files, the default works as is. Elsewhere, use
-the build of `jq-wasm` that inlines the WebAssembly module (larger, but needs no file):
-
-```js
-import { loadJq } from "jq-wasm/inline";
-import { createJqWasmEngine, loadJsontron } from "ajv-jsontron";
-
-const addJsontron = await loadJsontron({ engine: createJqWasmEngine(await loadJq()) });
-```
-
 ## Performance
 
-Each evaluation of a schema object is one call into jq, which serializes its input to JSON.
-Measured with jq-wasm 3.0 (jq 1.8.2) on Node.js:
-
-- about **0.6 ms** per jq call;
-- about **3.4 ms** per call when the program reads `$root` and the document holds a
-  2,000-item array, because the whole document is serialized on each call;
-- a schema with a rule set under `items` that reads `$root`, over 2,000 items, took
-  **3.5 to 6.8 s**: 2,000 calls, each serializing the whole document. The same check as one
-  rule at the root with `context: ".items[]"` took **9 ms**: one call for all items.
-
-The root document is passed to jq only when an expression of the rule set references
-`$root`. Prefer one rule at the level of the array to a rule set under `items`, especially
-when it reads `$root`.
-A native TypeScript jq engine, planned, removes the serialization cost.
+Each evaluation of a schema object converts its input to `jqlite` values (the instance, and
+the whole document when an expression reads `$root`) and runs the compiled expression
+in-process. For large arrays, prefer one rule at the level of the array with a `context`
+expression over a rule set under `items` that reads `$root`, so the document is converted
+once rather than per item.
 
 ## Requirements
 
-- Node.js 20 or later; ESM and CommonJS builds.
+- Node.js 20 or later (ESM), or modern browsers.
 - Ajv 8 (peer dependency); the suite runs with `ajv/dist/2020`.
 - Implements Jsontron specification 0.2 (`specVersion`); the meta-schema is exported as
   `metaSchema`.
@@ -149,5 +109,5 @@ A native TypeScript jq engine, planned, removes the serialization cost.
 npm install
 npm test           # unit tests and the conformance suite in ../tests
 npm run typecheck
-npm run build      # dist/: ESM, CommonJS and type declarations
+npm run build      # dist/: ESM and type declarations
 ```

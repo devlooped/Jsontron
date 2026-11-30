@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import jq
+import jqlite
 import pytest
 
 from jsontron._lowering import (
@@ -22,7 +22,7 @@ from jsontron._lowering import (
 def run(schema: dict, node: object, root: object = None) -> list[str]:
     rule_set = normalize(schema)
     assert rule_set is not None
-    return jq.compile(lower(rule_set)).input_value({"root": root, "node": node}).first()
+    return jqlite.parse(lower(rule_set)).evaluate({"root": root, "node": node})[0]
 
 
 class TestNormalize:
@@ -156,7 +156,7 @@ class TestLower:
         assert run({"assert": ". == $root.n"}, 1, {"n": 2}) == [". == $root.n"]
 
     def test_runtime_error_escapes(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(jqlite.JqError):
             run({"assert": ".a.b"}, {"a": "text"})
 
     def test_message_error_is_empty(self) -> None:

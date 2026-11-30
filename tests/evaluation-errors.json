@@ -126,5 +126,93 @@
         ]
       }
     ]
+  },
+  {
+    "description": "unknown variable is an evaluation error",
+    "schema": {
+      "assert": "$nope == 1"
+    },
+    "tests": [
+      {
+        "description": "fails evaluation",
+        "data": {},
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "rule-level let is not visible in another rule",
+    "schema": {
+      "rules": [
+        {
+          "context": ".",
+          "let": {
+            "x": "1"
+          },
+          "asserts": [
+            {
+              "test": "$x == 1"
+            }
+          ]
+        },
+        {
+          "context": ".",
+          "asserts": [
+            {
+              "test": "$x == 1"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "second rule fails evaluation",
+        "data": {},
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "rule-level let is not visible in context",
+    "schema": {
+      "rules": [
+        {
+          "context": "$x",
+          "let": {
+            "x": "1"
+          },
+          "asserts": [
+            {
+              "test": "true"
+            }
+          ]
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "context fails evaluation",
+        "data": {},
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "a let binding cannot see later bindings",
+    "schema": {
+      "let": {
+        "a": "$b",
+        "b": "1"
+      },
+      "assert": "true"
+    },
+    "tests": [
+      {
+        "description": "earlier binding fails evaluation",
+        "data": {},
+        "valid": false
+      }
+    ]
   }
 ]

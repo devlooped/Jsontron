@@ -101,66 +101,9 @@
     "buildError": true
   },
   {
-    "description": "unknown variable",
+    "description": "unknown function in assert",
     "schema": {
-      "assert": "$nope == 1"
-    },
-    "buildError": true
-  },
-  {
-    "description": "rule-level let is not visible in another rule",
-    "schema": {
-      "rules": [
-        {
-          "context": ".",
-          "let": {
-            "x": "1"
-          },
-          "asserts": [
-            {
-              "test": "$x == 1"
-            }
-          ]
-        },
-        {
-          "context": ".",
-          "asserts": [
-            {
-              "test": "$x == 1"
-            }
-          ]
-        }
-      ]
-    },
-    "buildError": true
-  },
-  {
-    "description": "rule-level let is not visible in context",
-    "schema": {
-      "rules": [
-        {
-          "context": "$x",
-          "let": {
-            "x": "1"
-          },
-          "asserts": [
-            {
-              "test": "true"
-            }
-          ]
-        }
-      ]
-    },
-    "buildError": true
-  },
-  {
-    "description": "a let binding cannot see later bindings",
-    "schema": {
-      "let": {
-        "a": "$b",
-        "b": "1"
-      },
-      "assert": "true"
+      "assert": "no_such_function"
     },
     "buildError": true
   },

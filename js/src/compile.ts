@@ -1,4 +1,4 @@
-import { JqCompileError, JqRuntimeError, type JqEngine } from "./engine.js";
+import { Jq, JqError, JqParseError, type JqExpression, type JsonInput } from "@devlooped/jqlite";
 import { expressions, lowerRuleSet } from "./lowering.js";
 import { buildRuleSet, type SchemaObject } from "./ruleset.js";
 import { JsontronSchemaError } from "./types.js";
@@ -14,44 +14,45 @@ export interface CompiledRuleSet {
 
 /**
  * The build-time step of spec section 6: validates the Jsontron keywords of a schema
- * object, checks every jq expression in isolation with the variables in scope declared,
- * then lowers the rule set to one program.
+ * object, parses every jq expression in isolation, then lowers and compiles the rule set
+ * to one jqlite expression.
  *
  * Returns `undefined` when there is nothing to evaluate (no keyword, or a lone `let`).
  * @throws {JsontronSchemaError} when a keyword value or an expression is invalid.
  */
-export function compileRuleSet(schema: SchemaObject, engine: JqEngine): CompiledRuleSet | undefined {
+export function compileRuleSet(schema: SchemaObject): CompiledRuleSet | undefined {
     const ruleSet = buildRuleSet(schema);
-    for (const { where, expression, variables } of expressions(ruleSet))
-        check(engine, expression, variables, `Invalid jq in '${where}'`);
+    for (const { where, expression } of expressions(ruleSet))
+        parse(expression, `Invalid jq in '${where}'`);
     if (ruleSet.rules.length === 0) return undefined;
 
     const { program, usesRoot } = lowerRuleSet(ruleSet);
     // Each expression is valid on its own; the assembled program is compiled as well
     // (spec section 6), in case some text is valid alone but not once embedded.
-    check(engine, program, [], "Invalid jq rule set");
+    const compiled = parse(program, "Invalid jq rule set");
 
     return {
         program,
         evaluate(instance, root) {
-            let output: unknown;
+            let results: unknown[];
             try {
-                output = engine.run(program, { root: usesRoot ? root : null, node: instance });
+                results = compiled.evaluate({ root: usesRoot ? root : null, node: instance } as JsonInput);
             } catch (e) {
-                if (e instanceof JqRuntimeError) return { error: e.message };
+                if (e instanceof JqError) return { error: e.message };
                 throw e;
             }
+            const output = results[0];
             if (!Array.isArray(output)) return { error: `unexpected rule set output: ${JSON.stringify(output)}` };
             return { failures: output.map(String) };
         },
     };
 }
 
-function check(engine: JqEngine, expression: string, variables: readonly string[], context: string): void {
+function parse(expression: string, context: string): JqExpression {
     try {
-        engine.check(expression, variables);
+        return Jq.parse(expression);
     } catch (e) {
-        if (e instanceof JqCompileError) throw new JsontronSchemaError(`${context}: ${e.message}`);
+        if (e instanceof JqParseError) throw new JsontronSchemaError(`${context}: ${e.message}`);
         throw e;
     }
 }

@@ -1,6 +1,6 @@
 using System.Text;
 using System.Text.Json;
-using Devlooped;
+using JQLite;
 using Json.Schema;
 using Jsontron.Keywords;
 
@@ -78,12 +78,12 @@ static class JqEvaluation
         {
             JsonElement bound = default;
             var any = false;
-            foreach (var result in let.Expression.Evaluate(input, variables))
+            let.Expression.Evaluate(input, result =>
             {
                 bound = result;
                 any = true;
-                break;
-            }
+                return false;
+            }, variables);
 
             variables[let.Name] = any ? bound : JsonNull;
         }
@@ -132,24 +132,26 @@ static class JqEvaluation
         JsonElement node,
         IReadOnlyDictionary<string, JsonElement> variables)
     {
+        var text = "";
         try
         {
-            foreach (var result in message.Evaluate(node, variables))
+            message.Evaluate(node, result =>
             {
-                return result.ValueKind switch
+                text = result.ValueKind switch
                 {
                     JsonValueKind.String => result.GetString() ?? "",
                     JsonValueKind.Null => "",
                     _ => result.GetRawText()
                 };
-            }
+                return false;
+            }, variables);
         }
         catch (JqException)
         {
             // Fall through to empty message on evaluation failure.
         }
 
-        return "";
+        return text;
     }
 
     /// <summary>

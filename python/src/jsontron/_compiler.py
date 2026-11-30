@@ -12,7 +12,8 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-import jq
+import jqlite
+from jqlite import Expression, JqParseError
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, best_match
 
@@ -46,18 +47,18 @@ class Compiled:
     """What a schema object compiles to. `program` is None when it has no rule set."""
 
     rule_set: RuleSet | None
-    program: Any  # jq program; the jq package does not export its type
+    program: Expression | None
     reads_root: bool
 
 
 @lru_cache(maxsize=4096)
-def _check(expression: str, variables: frozenset[str]) -> None:
-    jq.compile(expression, args=dict.fromkeys(variables))
+def _check(expression: str) -> None:
+    jqlite.parse(expression)
 
 
 @lru_cache(maxsize=1024)
-def _program(text: str) -> Any:
-    return jq.compile(text)
+def _program(text: str) -> Expression:
+    return jqlite.parse(text)
 
 
 def compile_schema(schema: Mapping[str, Any]) -> Compiled:
@@ -74,17 +75,17 @@ def compile_schema(schema: Mapping[str, Any]) -> Compiled:
         rule_set = normalize(schema)
     except ShapeError as e:
         raise SchemaError(f"Invalid Jsontron keyword: {e}") from None
-    for where, expression, variables in expressions(schema, rule_set):
+    for where, expression, _variables in expressions(schema, rule_set):
         try:
-            _check(expression, variables)
-        except ValueError as e:
+            _check(expression)
+        except JqParseError as e:
             raise SchemaError(f"Invalid jq in {where}: {expression!r}: {e}") from None
     if rule_set is None:
         return Compiled(rule_set=None, program=None, reads_root=False)
     text = lower(rule_set)
     try:
         program = _program(text)
-    except ValueError as e:  # each part compiled on its own, so the whole should too
+    except JqParseError as e:  # each part compiled on its own, so the whole should too
         raise SchemaError(f"Invalid lowered jq program: {e}") from None
     return Compiled(rule_set=rule_set, program=program, reads_root=references_root(rule_set))
 

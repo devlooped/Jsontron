@@ -8,6 +8,7 @@ from collections.abc import Iterator, Mapping
 from typing import Any, TypeVar, cast
 
 import attrs
+from jqlite import JqError
 from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import SchemaError, ValidationError
 from jsonschema.protocols import Validator
@@ -71,10 +72,11 @@ def _evaluating(keyword: str) -> Any:
             box = _root_of(validator)
             root = box[0] if box is not None else instance
         try:
-            texts = compiled.program.input_value({"root": root, "node": instance}).first()
-        except ValueError as e:
+            results = compiled.program.evaluate({"root": root, "node": instance})
+        except JqError as e:
             yield ValidationError(f"Jsontron evaluation error: {e}")
             return
+        texts = results[0] if results else []
         for text in texts:
             yield ValidationError(text)
 
