@@ -1,0 +1,16 @@
+# The navigation bar: `home` is its left part and `home2` its right part. Between them the bar has
+# the language switcher (.lunet/includes/jsontron/languages.sbn-html), which shows the sections of
+# `implementations`; that menu gives their pages a breadcrumb.
+home:
+  - {path: readme.md, title: "<i class='bi bi-house-door' aria-hidden='true'></i> Home", self: true}
+  - {path: guide/readme.md, title: "<i class='bi bi-journal-check' aria-hidden='true'></i> Guide", folder: true}
+  - {path: project/readme.md, title: "<i class='bi bi-diagram-3' aria-hidden='true'></i> Project", folder: true}
+
+implementations:
+  - {path: dotnet/readme.md, title: ".NET", folder: true}
+  - {path: typescript/readme.md, title: "TypeScript", folder: true}
+  - {path: python/readme.md, title: "Python", folder: true}
+
+home2:
+  - {url: "https://github.com/sponsors/devlooped", title: '<i class="bi bi-heart" aria-hidden="true"></i><span class="visually-hidden">Sponsor</span>', link_class: btn btn-outline-secondary}
+  - {url: "https://github.com/devlooped/jsontron", title: '<i class="bi bi-github" aria-hidden="true"></i><span class="visually-hidden">GitHub</span>', link_class: btn btn-info}

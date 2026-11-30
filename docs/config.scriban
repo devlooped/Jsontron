@@ -1,0 +1,89 @@
+# The Jsontron website, built with Lunet (https://lunet.io). From this folder:
+#   pwsh build.ps1          builds the site into .lunet/build/www
+#   pwsh build.ps1 -Serve   serves it at http://localhost:4000 and rebuilds on changes
+# How the site is organized: the section "Website" of AGENTS.md.
+
+# The theme: layouts, styles, search, light and dark modes.
+extend "lunet-io/templates"
+
+# The documents of the repository that the site shows (the specification, the conformance suite's
+# readme, the readme of each package): import.ps1 writes them into .lunet/extends/repo, which this
+# lays under the site.
+extend "repo"
+
+# -----------------------------------------------------------------------------
+# The project
+# -----------------------------------------------------------------------------
+# devlooped.github.io is served from www.devlooped.com, and this is a project site: /jsontron.
+site_project_baseurl = "https://www.devlooped.com"
+site_project_basepath = "/jsontron"
+
+site_project_name = "Jsontron"
+site_project_description = "Schematron-style business rules for JSON Schema, written in jq: the rules, assert, report and let keywords, for .NET, TypeScript and Python."
+site_project_logo_path = "/img/logo.png"
+site_project_favicon_path = "/img/favicon.png"
+site_project_package_id = "Jsontron"
+site_project_github_user = "devlooped"
+site_project_github_repo = "jsontron"
+site_project_owner_name = "Daniel Cazzulino"
+site_project_owner_alias = "kzu"
+site_project_owner_url = "https://github.com/kzu"
+
+template_theme_override_styles = ["/css/jsontron.scss"]
+template_prism_components = template_prism_components | array.add "prism-jq.min.js"
+template_footer_ownership_html = "Copyright &copy; Daniel Cazzulino and Contributors"
+template_footer_content_license_html = "- <a href=\"https://github.com/devlooped/jsontron/blob/main/license.txt\">MIT</a> license, use under the <a href=\"https://github.com/devlooped/jsontron/blob/main/osmfeula.txt\">OSMF EULA</a>"
+
+site_project_init
+
+# The project has no social banner: the cards carry the title and the description only.
+with cards
+    twitter.card = "summary"
+    twitter.user = null
+    twitter.image = null
+    og.image = null
+end
+
+# The script of this site (.lunet/js/jsontron.js, beside the theme's: Lunet leaves a script of the
+# content folders out of the bundle), and Mermaid for the pages that have a diagram: the script
+# loads it from beside the bundle, so it is copied there and not made part of the bundle.
+with bundle
+    mermaid = resource "npm:mermaid" "11.12.1"
+    content mermaid "/dist/mermaid.min.js" "/js/"
+    js "/js/jsontron.js"
+end
+
+# -----------------------------------------------------------------------------
+# The implementations
+# -----------------------------------------------------------------------------
+# One section per implementation, in a folder named by `id`. `tag` is the mark shown beside the
+# name, `package` what a user installs, `host` the JSON Schema library the keywords plug into.
+jsontron_languages = [
+    { id: "dotnet", name: ".NET", tag: "C#", package: "NuGet package Jsontron", host: "JsonSchema.Net", note: "Keywords of JsonSchema.Net 9, with a generated API reference." },
+    { id: "typescript", name: "TypeScript", tag: "TS", package: "npm package @devlooped/jsontron", host: "Ajv", note: "Keywords of Ajv 8. ESM, Node 20 or later, and browsers." },
+    { id: "python", name: "Python", tag: "Py", package: "PyPI package jsontron", host: "jsonschema", note: "Keywords of jsonschema 4.18 or later. Python 3.11 or later." }
+]
+
+# The pages every implementation section has under the same name: the language switcher keeps the
+# reader on the same topic, and goes to the overview of the section from any other page.
+jsontron_topics = ["schemas", "errors", "api"]
+
+# -----------------------------------------------------------------------------
+# The .NET API reference, from the XML documentation of the project
+# -----------------------------------------------------------------------------
+with api.dotnet
+    title = "Jsontron .NET API reference"
+    path = "/dotnet/api"
+    menu_name = "dotnet_api"
+    menu_title = "<i class='bi bi-braces' aria-hidden='true'></i> API reference"
+    config = "Release"
+    projects = [
+        { name: "Jsontron", path: "../dotnet/Jsontron/Jsontron.csproj" }
+    ]
+end
+
+# -----------------------------------------------------------------------------
+# Content
+# -----------------------------------------------------------------------------
+# The scripts of this folder are not pages.
+excludes.add "/*.ps1"

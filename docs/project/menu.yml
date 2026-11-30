@@ -1,0 +1,5 @@
+# suite.md is imported by ../import.ps1.
+project:
+  - {path: readme.md, title: "<i class='bi bi-diagram-3' aria-hidden='true'></i> The project"}
+  - {path: suite.md, title: "<i class='bi bi-check2-square' aria-hidden='true'></i> Conformance suite"}
+  - {url: "https://github.com/devlooped/jsontron/blob/main/changelog.md", title: "<i class='bi bi-clock-history' aria-hidden='true'></i> Changelog"}

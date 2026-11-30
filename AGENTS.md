@@ -14,6 +14,7 @@ per language.
 | `dotnet/` | .NET: JsonSchema.Net keywords, jq by `JQLite`. NuGet `Jsontron`. |
 | `js/` | JavaScript/TypeScript: Ajv keywords, jq by `@devlooped/jqlite`. npm `@devlooped/jsontron`. |
 | `python/` | Python: `jsonschema` keywords, jq by `devlooped-jqlite`. PyPI `jsontron`. |
+| `docs/` | The website, a Lunet site: see Website below. |
 
 ## Rules for changes
 
@@ -58,6 +59,27 @@ per language.
   or jackson-jq.
 - **Versions**: one GitHub release publishes NuGet, npm and PyPI with the same version.
 
+## Website
+
+`docs/` is the website, a [Lunet](https://lunet.io) site (`config.scriban`) published to GitHub Pages
+at https://www.devlooped.com/jsontron by `.github/workflows/site.yml`. `pwsh docs/build.ps1` builds it
+into `docs/.lunet/build/www` and `pwsh docs/build.ps1 -Serve` serves it (`dotnet tool install -g lunet`).
+It follows the jqlite website (devlooped/jqlite `docs/`): same layouts, styles and import script.
+
+- General content is apart from the implementations: `docs/guide/` (the keywords, the same for every
+  implementation) and `docs/project/` (how the parts fit, the suite, releases).
+- Each implementation has a section, `docs/dotnet/`, `docs/typescript/` and `docs/python/`, with the
+  same pages under the same file names (`jsontron_topics` in `config.scriban`): the language switcher
+  takes a reader to the same topic in another language. A topic added to one section is added to all.
+- The .NET API reference (`/dotnet/api/`) is generated from the XML documentation of
+  `dotnet/Jsontron`; the other sections have a hand-written `api.md`.
+- The site keeps no copy of a document of the repository: `docs/import.ps1` turns
+  `spec/jsontron.md`, `tests/readme.md`, `js/readme.md` and `python/readme.md` into pages, with their
+  links rewritten, in the git-ignored Lunet extension `docs/.lunet/extends/repo`. Edit the document,
+  not the page. A change of behaviour that a guide page describes updates that page too.
+- A page is a Scriban template: two opening or two closing braces in a row must not appear in its
+  text or its code.
+
 ## Repository mechanics
 
 - Many files are synced from `devlooped/oss` by dotnet-file (`.netconfig`). The .NET code
@@ -78,4 +100,5 @@ per language.
    tracks jq 1.8.
 3. Implement normalization and merge (spec section 2), then either the lowering or direct
    evaluation, and a runner over `tests/*.json` as `tests/readme.md` describes.
-4. Add a workflow, a row in the root `readme.md`, and a row in the layout table above.
+4. Add a workflow, a row in the root `readme.md`, a row in the layout table above, and a website
+   section (`jsontron_languages` in `docs/config.scriban`, and its folder in `docs/`).
