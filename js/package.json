@@ -10,6 +10,12 @@
     "url": "git+https://github.com/devlooped/jsontron.git",
     "directory": "js"
   },
+  "bugs": {
+    "url": "https://github.com/devlooped/jsontron/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "ajv",
     "json-schema",

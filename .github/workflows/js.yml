@@ -1,18 +1,23 @@
 # Builds and tests the JavaScript implementation (js/) against the conformance suite,
-# and publishes it to npm when a release is published.
+# and publishes it to npm when a release is published (or manually dispatched with a version).
 # Publishing uses npm trusted publishing (OIDC): configure the trusted publisher for the
-# @devlooped/jsontron package on npmjs.com with repository devlooped/Jsontron and workflow js.yml.
+# @devlooped/jsontron package on npmjs.com with repository devlooped/jsontron and workflow js.yml.
 
 name: js
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Optional semver version to publish to npm (leave empty to only run tests)
+        required: false
+        type: string
   push:
     branches: [ main, 'feature/*', 'rel/*' ]
     paths: [ 'js/**', 'tests/**', 'schemas/**', '.github/workflows/js.yml' ]
   pull_request:
     paths: [ 'js/**', 'tests/**', 'schemas/**', '.github/workflows/js.yml' ]
   release:
-    types: [released]
+    types: [prereleased, released]
 
 defaults:
   run:
@@ -50,7 +55,7 @@ jobs:
 
   publish:
     needs: test
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.version != '')
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -65,16 +70,39 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
 
+      # A prerelease goes under the dist-tag `next`, so that `latest` stays the last final version.
+      - name: 🔎 version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG: ${{ github.event.release.tag_name }}
+          IS_PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          raw="${INPUT_VERSION:-$TAG}"
+          version="${raw#v}"
+          if [[ -z "$version" ]]; then
+            echo "::error::No version specified"
+            exit 1
+          fi
+          npm version "$version" --no-git-tag-version --allow-same-version
+          name=$(node -p "require('./package.json').name")
+          if [[ "$version" == *-* || "$IS_PRERELEASE" == "true" ]]; then tag=next; else tag=latest; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if npm view "$name@$version" version > /dev/null 2>&1; then
+            echo "$name@$version is already published"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 📦 install
+        if: steps.version.outputs.publish == 'true'
         run: npm ci
 
-      - name: 🏷 version
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
-
       - name: 🙏 build
+        if: steps.version.outputs.publish == 'true'
         run: npm run build
 
       - name: 🚀 publish
-        run: npm publish --provenance --access public
+        if: steps.version.outputs.publish == 'true'
+        run: npm publish --provenance --access public --tag ${{ steps.version.outputs.tag }}
