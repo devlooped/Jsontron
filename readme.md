@@ -56,7 +56,7 @@ using Json.Schema;
 using Jsontron;
 
 // Once per process — extends Dialect.Default with rules/assert
-MetaSchemas.Register();
+Jsontron.MetaSchemas.Register();
 
 var schema = JsonSchema.FromText(
     """
@@ -177,7 +177,7 @@ Forms accepted:
 ```json
 {
   "assert": [
-    ".status | IN([\"draft\", \"submitted\", \"approved\"])",
+    ".status | IN(\"draft\", \"submitted\", \"approved\")",
     {
       "test": ".status != \"approved\" or .approver != null",
       "message": "Approved documents require an approver"
@@ -197,7 +197,7 @@ Use it to call out forbidden states rather than require good ones.
 ```json
 {
   "report": {
-    "test": ".password | test(\"(?i)password\")",
+    "test": ".password | test(\"password\"; \"i\")",
     "message": "password must not contain the word 'password'"
   }
 }
@@ -356,7 +356,7 @@ Or start with `"` yourself for a full jq string expression.
 ## Registration
 
 ```csharp
-MetaSchemas.Register();
+Jsontron.MetaSchemas.Register();
 ```
 
 That:

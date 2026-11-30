@@ -1,0 +1,9 @@
+# The same pages, under the same names, as every other implementation (jsontron_topics in
+# ../config.scriban). package.md is the readme of the package, imported by
+# ../import.ps1.
+python:
+  - {path: readme.md, title: "<i class='bi bi-rocket-takeoff' aria-hidden='true'></i> Overview"}
+  - {path: schemas.md, title: "<i class='bi bi-hammer' aria-hidden='true'></i> Building schemas"}
+  - {path: errors.md, title: "<i class='bi bi-exclamation-triangle' aria-hidden='true'></i> Validation results"}
+  - {path: api.md, title: "<i class='bi bi-braces' aria-hidden='true'></i> API reference"}
+  - {path: package.md, title: "<i class='bi bi-box-seam' aria-hidden='true'></i> Package readme"}

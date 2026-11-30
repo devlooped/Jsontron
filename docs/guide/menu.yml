@@ -1,0 +1,7 @@
+# spec.md is imported by ../import.ps1.
+guide:
+  - {path: readme.md, title: "<i class='bi bi-journal-check' aria-hidden='true'></i> Overview"}
+  - {path: keywords.md, title: "<i class='bi bi-braces-asterisk' aria-hidden='true'></i> Keywords"}
+  - {path: messages.md, title: "<i class='bi bi-chat-left-text' aria-hidden='true'></i> Messages and labels"}
+  - {path: jq.md, title: "<i class='bi bi-funnel' aria-hidden='true'></i> jq in Jsontron"}
+  - {path: spec.md, title: "<i class='bi bi-file-earmark-ruled' aria-hidden='true'></i> Specification"}
