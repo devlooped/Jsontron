@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Json.Pointer;
 using Json.Schema;
 using SchemaDialect = Json.Schema.Dialect;
@@ -56,7 +57,7 @@ sealed class FailureKeyword : IKeywordHandler
         {
             details[i] = node.Evaluate(context with
             {
-                Instance = JsonSerializer.SerializeToElement(errors[i]),
+                Instance = JsonSerializer.SerializeToElement(errors[i], FailureJsonContext.Default.String),
                 EvaluationPath = context.EvaluationPath.Combine(name),
             });
         }
@@ -77,3 +78,9 @@ sealed class FailureKeyword : IKeywordHandler
         Error = context.Instance.GetString(),
     };
 }
+
+/// <summary>
+/// Serializes the failure texts without reflection, so that reporting works under trimming and Native AOT.
+/// </summary>
+[JsonSerializable(typeof(string))]
+sealed partial class FailureJsonContext : JsonSerializerContext;
