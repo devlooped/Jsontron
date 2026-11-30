@@ -1,5 +1,121 @@
 // The styles of this site, loaded after the theme's (template_theme_override_styles in
-// config.scriban). Colours come from the theme's variables, so both modes follow.
+// config.scriban).
+//
+// The brand purple is the flat fill of assets/img/icon.png (#682079). The Lunet theme
+// ships a blue-grey ground and cyan accents; these blocks replace that ground and the
+// blue/cyan accents. Dark mode keeps the same hue and lifts the accent, because the icon
+// purple is too close to the near-black ground to use as text or as a fill behind dark text.
+
+@mixin jsontron-palette-light {
+    --lunet-color-background: #f6f0f8;
+    --lunet-color-background-rgb: 246, 240, 248;
+    --lunet-color-foreground: #1a0c1c;
+    --lunet-color-foreground-rgb: 26, 12, 28;
+    --lunet-color-cursor: #5e3d68;
+    --lunet-color-surface-1: #f0e7f4;
+    --lunet-color-surface-2: #e5d6ec;
+    --lunet-color-border: rgba(26, 12, 28, 0.14);
+    --lunet-color-border-strong: rgba(26, 12, 28, 0.28);
+    --lunet-color-black: #e5d6ec;
+    --lunet-color-blue: #682079;
+    --lunet-color-bright-blue: #8e27a5;
+    --lunet-color-cyan: #682079;
+    --lunet-color-bright-cyan: #682079;
+    --lunet-color-white: #5e3d68;
+    --lunet-color-bright-black: #b48cc4;
+    --lunet-color-bright-white: #2a122e;
+    --lunet-code-bg: #f0e7f4;
+    --lunet-code-inline-bg: #e8d9ef;
+    --lunet-code-selection-bg: #dcc4e6;
+    --lunet-blockquote-bg: rgba(40, 12, 48, 0.06);
+    --lunet-blockquote-border: #682079;
+    --bs-primary: #682079;
+    --bs-primary-rgb: 104, 32, 121;
+    --bs-primary-text-emphasis: #4e1460;
+    --bs-primary-bg-subtle: #f3e6f6;
+    --bs-primary-border-subtle: #e0c4e8;
+    --bs-focus-ring-color: color-mix(in srgb, #682079 35%, transparent);
+}
+
+@mixin jsontron-palette-dark {
+    --lunet-color-background: #140a18;
+    --lunet-color-background-rgb: 20, 10, 24;
+    --lunet-color-foreground: #f3e8f7;
+    --lunet-color-foreground-rgb: 243, 232, 247;
+    --lunet-color-cursor: #c4a0d4;
+    --lunet-color-surface-1: #241230;
+    --lunet-color-surface-2: #3a1848;
+    --lunet-color-border: rgba(243, 232, 247, 0.16);
+    --lunet-color-border-strong: rgba(243, 232, 247, 0.28);
+    --lunet-color-black: #2a1434;
+    --lunet-color-blue: #c779d8;
+    --lunet-color-bright-blue: #d7a0e3;
+    --lunet-color-cyan: #c779d8;
+    --lunet-color-bright-cyan: #c779d8;
+    --lunet-color-white: #c4a0d4;
+    --lunet-color-bright-black: #5c3a68;
+    --lunet-color-bright-white: #eddff4;
+    --lunet-code-bg: #1c0c24;
+    --lunet-code-inline-bg: #261230;
+    --lunet-code-selection-bg: #4a2860;
+    --lunet-blockquote-bg: rgba(255, 255, 255, 0.04);
+    --lunet-blockquote-border: #c779d8;
+    --bs-primary: #682079;
+    --bs-primary-rgb: 104, 32, 121;
+    --bs-primary-text-emphasis: #e4c6ef;
+    --bs-primary-bg-subtle: #2a1234;
+    --bs-primary-border-subtle: #6d3a7c;
+    --bs-focus-ring-color: color-mix(in srgb, #c779d8 45%, transparent);
+}
+
+// The theme sets the same palette on :root, on the explicit light and dark attributes, and on
+// the system-dark fallback that applies before the theme attribute exists. Match each selector:
+// a later :root would lose to the theme's :root[data-bs-theme=light].
+:root,
+:root[data-bs-theme="light"] {
+    @include jsontron-palette-light;
+}
+
+:root[data-bs-theme="dark"] {
+    @include jsontron-palette-dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-lunet-theme-mode="system"]:not([data-bs-theme]) {
+        @include jsontron-palette-dark;
+    }
+}
+
+// Bootstrap compiles the primary button and the input focus ring to the default blue, so the
+// variables above do not reach them. Filled controls use the accent, with the page ground as
+// the label, which is light text on the icon purple in light mode and dark text on the lifted
+// purple in dark mode.
+#lunet {
+    .btn-primary {
+        --bs-btn-color: var(--lunet-color-background);
+        --bs-btn-bg: var(--lunet-color-blue);
+        --bs-btn-border-color: var(--lunet-color-blue);
+        --bs-btn-hover-color: var(--lunet-color-background);
+        --bs-btn-hover-bg: var(--lunet-color-bright-blue);
+        --bs-btn-hover-border-color: var(--lunet-color-bright-blue);
+        --bs-btn-active-color: var(--lunet-color-background);
+        --bs-btn-active-bg: var(--lunet-color-bright-blue);
+        --bs-btn-active-border-color: var(--lunet-color-bright-blue);
+        --bs-btn-disabled-color: var(--lunet-color-background);
+        --bs-btn-disabled-bg: var(--lunet-color-blue);
+        --bs-btn-disabled-border-color: var(--lunet-color-blue);
+    }
+
+    .btn:focus-visible {
+        box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--lunet-color-blue) 40%, transparent);
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+        border-color: var(--lunet-color-blue);
+        box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--lunet-color-blue) 35%, transparent);
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Top navigation bar right-side icon buttons (theme toggle, Sponsor, GitHub)

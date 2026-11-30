@@ -76,8 +76,37 @@
         const mermaid = document.createElement("script");
         mermaid.src = new URL("mermaid.min.js", script.src).href;
         mermaid.onload = function () {
-            const dark = document.documentElement.getAttribute("data-bs-theme") === "dark";
-            window.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+            const root = document.documentElement;
+            const dark = root.getAttribute("data-bs-theme") === "dark";
+            const color = function (name) {
+                return getComputedStyle(root).getPropertyValue(name).trim();
+            };
+            // theme: "base" takes these colours from the palette in css/jsontron.scss, so a
+            // diagram follows the icon purple instead of Mermaid's blue default.
+            window.mermaid.initialize({
+                startOnLoad: false,
+                theme: "base",
+                themeVariables: {
+                    darkMode: dark,
+                    background: color("--lunet-color-background"),
+                    primaryColor: color("--lunet-color-surface-2"),
+                    primaryTextColor: color("--lunet-color-foreground"),
+                    primaryBorderColor: color("--lunet-color-blue"),
+                    secondaryColor: color("--lunet-color-surface-1"),
+                    secondaryTextColor: color("--lunet-color-foreground"),
+                    tertiaryColor: color("--lunet-color-background"),
+                    tertiaryTextColor: color("--lunet-color-foreground"),
+                    lineColor: color("--lunet-color-blue"),
+                    textColor: color("--lunet-color-foreground"),
+                    mainBkg: color("--lunet-color-surface-2"),
+                    nodeBorder: color("--lunet-color-blue"),
+                    clusterBkg: color("--lunet-color-surface-1"),
+                    clusterBorder: color("--lunet-color-blue"),
+                    titleColor: color("--lunet-color-foreground"),
+                    edgeLabelBackground: color("--lunet-color-background"),
+                    nodeTextColor: color("--lunet-color-foreground")
+                }
+            });
             window.mermaid.run();
         };
         document.head.appendChild(mermaid);
