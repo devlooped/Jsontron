@@ -25,6 +25,7 @@ site_project_favicon_path = "/img/favicon.png"
 site_project_package_id = "Jsontron"
 site_project_github_user = "devlooped"
 site_project_github_repo = "jsontron"
+site_project_twitter_user = "devlooped"
 site_project_owner_name = "Daniel Cazzulino"
 site_project_owner_alias = "kzu"
 site_project_owner_url = "https://github.com/kzu"
@@ -37,9 +38,9 @@ template_footer_content_license_html = "- <a href=\"https://github.com/devlooped
 site_project_init
 
 # The project has no social banner: the cards carry the title and the description only.
+# The Twitter site tag comes from site_project_twitter_user. Lunet prefixes it with @.
 with cards
     twitter.card = "summary"
-    twitter.user = null
     twitter.image = null
     og.image = null
 end
