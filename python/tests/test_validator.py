@@ -201,7 +201,7 @@ class TestBuild:
         JsontronValidator.check_schema({"const": {"assert": 5}, "examples": [{"rules": []}]})
 
     def test_invalid_schema_fails_on_first_use(self) -> None:
-        validator = JsontronValidator({"properties": {"a": {"assert": "$nope"}}})
+        validator = JsontronValidator({"properties": {"a": {"assert": ".a |"}}})
         assert validator.is_valid({"b": 1})  # not applied yet
         with pytest.raises(SchemaError):
             validator.is_valid({"a": 1})

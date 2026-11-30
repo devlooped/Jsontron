@@ -1,4 +1,4 @@
-using Devlooped;
+using JQLite;
 
 namespace Jsontron;
 

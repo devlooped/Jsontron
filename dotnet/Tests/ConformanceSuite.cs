@@ -14,23 +14,6 @@ public class ConformanceSuite
 
     static readonly HashSet<string> JsontronKeywords = ["rules", "assert", "report"];
 
-    /// <summary>
-    /// Cases that fail because Devlooped.JQSharp differs from jq 1.8, the reference of the suite.
-    /// Keyed by <c>file: group description / test description</c>; the value is the reason.
-    /// </summary>
-    static readonly Dictionary<string, string> KnownGaps = new()
-    {
-        // JQSharp's parser does not reject undefined variables: `jq -n '$x'` is a compile error
-        // ("$x is not defined"), while Jq.Parse("$x") succeeds and fails only when evaluated.
-        // So these are evaluation errors in .NET instead of build errors.
-        ["build-errors.json: unknown variable"] = UndefinedVariableAtParse,
-        ["build-errors.json: rule-level let is not visible in another rule"] = UndefinedVariableAtParse,
-        ["build-errors.json: rule-level let is not visible in context"] = UndefinedVariableAtParse,
-        ["build-errors.json: a let binding cannot see later bindings"] = UndefinedVariableAtParse,
-    };
-
-    const string UndefinedVariableAtParse = "JQSharp does not reject undefined $variables at parse time (jq: '$x' is a compile error).";
-
     public static string SuiteDirectory { get; } = typeof(ConformanceSuite).Assembly
         .GetCustomAttributes<AssemblyMetadataAttribute>()
         .Single(x => x.Key == "SuiteDirectory").Value!;
@@ -76,17 +59,13 @@ public class ConformanceSuite
         Assert.True(Directory.Exists(SuiteDirectory), $"Conformance suite not found at {SuiteDirectory}.");
         Assert.NotEmpty(SuiteFiles());
         Assert.NotEmpty(Cases());
-
-        var descriptions = Cases().Select(x => (string)x[0]).ToHashSet();
-        Assert.All(KnownGaps.Keys, gap => Assert.Contains(gap, descriptions));
     }
 
-    [SkippableTheory]
+    [Theory]
     [MemberData(nameof(Cases))]
     public void Run(string description, string file, int groupIndex, int testIndex)
     {
-        if (KnownGaps.TryGetValue(description, out var reason))
-            throw new SkipException(reason);
+        _ = description;
 
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(SuiteDirectory, file)));
         var group = document.RootElement[groupIndex];

@@ -11,34 +11,36 @@ per language.
 | `spec/jsontron.md` | Normative specification. The source of truth for behaviour. |
 | `schemas/` | Meta-schema of the keywords (published on SchemaStore). The version of the meta-schema is the version of the spec. |
 | `tests/` | Language-neutral conformance suite (JSON). Every implementation runs every file. |
-| `dotnet/` | .NET: JsonSchema.Net keywords, jq by Devlooped.JQSharp. NuGet `Jsontron`. |
-| `js/` | JavaScript/TypeScript: Ajv keywords, jq by `jq-wasm`. npm `ajv-jsontron`. |
-| `python/` | Python: `jsonschema` keywords, jq by `jq` (libjq). PyPI `jsontron`. |
+| `dotnet/` | .NET: JsonSchema.Net keywords, jq by `JQLite`. NuGet `Jsontron`. |
+| `js/` | JavaScript/TypeScript: Ajv keywords, jq by `@devlooped/jqlite`. npm `@devlooped/jsontron`. |
+| `python/` | Python: `jsonschema` keywords, jq by `devlooped-jqlite`. PyPI `jsontron`. |
 
 ## Rules for changes
 
 - Behaviour changes start in `spec/jsontron.md` and `tests/`, then reach every implementation
   in the same change. An implementation never special-cases a suite case.
-- The reference for jq semantics is jq 1.8. A difference in a non-reference engine (JQSharp)
-  is a bug to fix in that engine, or an entry in that runner's known-gaps list with a reason;
-  it is not a reason to change a case.
+- All three implementations share [`devlooped/jqlite`](https://github.com/devlooped/jqlite)
+  (a portable profile of jq 1.8) for jq semantics. A difference between jqlite and jq 1.8
+  outside the documented jqlite profile is a bug to fix in jqlite, not a reason to change a
+  case.
 - Each implementation is a real assertion keyword of its host library, so that it takes part
   in `if`, `not`, `anyOf`, `oneOf` and `$ref`. Post-processing annotations is not conforming.
 
 ## Key decisions
 
+- **Shared jq engine**: all three implementations use `devlooped/jqlite` (`JQLite` on NuGet,
+  `@devlooped/jqlite` on npm, `devlooped-jqlite` on PyPI), giving identical jq semantics,
+  zero native/WASM dependencies, and synchronous evaluation everywhere.
 - **Reference lowering** (spec section 7): a rule set compiles to one jq program with input
-  `{root, node}` and the array of failure texts as output. JS and Python run exactly this,
-  because their engines cannot bind variables per evaluation (`jq-wasm` takes CLI flags, the
-  Python `jq` binds at compile time). .NET evaluates expression by expression with JQSharp
-  variables; the suite keeps the two equal.
+  `{root, node}` and the array of failure texts as output. JS and Python run this lowering;
+  .NET evaluates expression by expression with `JQLite` variables; the suite keeps the two
+  equal.
 - **One error per failure**, in every language (spec section 5).
 - **Default message is literal**: an item without `message` reports its `test` text as is.
 - **Build-time checks**: every expression is checked in isolation, because text such as
-  `true) , (false` is valid once embedded in the lowered program.
-- **JS engine**: `jq-wasm` (real jq 1.8.2) behind an engine interface. It costs about 0.6 ms
-  per call plus serialization of the input, so `root` is passed only when `$root` is used.
-  A native TypeScript engine is planned to replace it as default.
+  `true) , (false` is valid once embedded in the lowered program. Unbound `$variable`
+  references are checked at evaluation time under `jqlite` (which treats unbound `$name` as
+  a host variable).
 - **Python root document**: `jsonschema` does not pass the root instance to keyword callbacks.
   The outermost `iter_errors` of the extended class registers the validator with the document,
   and `evolve()` registers every validator derived from it. A context variable was ruled out:
@@ -47,12 +49,13 @@ per language.
 - **.NET errors**: a JsonSchema.Net keyword result holds one error string, so each Jsontron
   keyword evaluates a private subschema once per failure; failures appear as child results
   of the schema object, at `<schema path>/<keyword>`.
-- **Message wrapping** (spec section 4) copies `\(...)` interpolations unchanged, because real
-  jq rejects `\"` inside an interpolation; JQSharp accepts it, which hid the problem in .NET.
+- **Message wrapping** (spec section 4) copies `\(...)` interpolations unchanged, because jq
+  rejects `\"` inside an interpolation.
 - **Go and Rust** are not implemented: santhosh-tekuri/jsonschema and the `jsonschema` crate
   do not give a custom keyword the root instance. The plan is to get a root accessor upstream
   rather than ship a wrapper API.
-- **Java** is planned on networknt json-schema-validator with jackson-jq.
+- **Java** is planned on networknt json-schema-validator with jqlite (when a Java port exists)
+  or jackson-jq.
 - **Versions**: one GitHub release publishes NuGet, npm and PyPI with the same version.
 
 ## Repository mechanics
@@ -71,7 +74,8 @@ per language.
 
 1. Pick the most used JSON Schema library that lets a custom keyword see its sibling keywords,
    run a step at schema compile time, and read the root instance.
-2. Pick a jq engine; prefer one that tracks jq 1.8.
+2. Pick a jq engine; prefer `devlooped/jqlite` if available for the language, or one that
+   tracks jq 1.8.
 3. Implement normalization and merge (spec section 2), then either the lowering or direct
    evaluation, and a runner over `tests/*.json` as `tests/readme.md` describes.
 4. Add a workflow, a row in the root `readme.md`, and a row in the layout table above.

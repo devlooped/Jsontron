@@ -1,7 +1,7 @@
 # Builds and tests the JavaScript implementation (js/) against the conformance suite,
 # and publishes it to npm when a release is published.
 # Publishing uses npm trusted publishing (OIDC): configure the trusted publisher for the
-# ajv-jsontron package on npmjs.com with repository devlooped/Jsontron and workflow js.yml.
+# @devlooped/jsontron package on npmjs.com with repository devlooped/Jsontron and workflow js.yml.
 
 name: js
 on:
@@ -20,9 +20,10 @@ defaults:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
         node: [ 20, 22, 24 ]
     steps:
       - name: 🤘 checkout
@@ -37,6 +38,9 @@ jobs:
 
       - name: 📦 install
         run: npm ci
+
+      - name: 🔍 typecheck
+        run: npm run typecheck
 
       - name: 🙏 build
         run: npm run build

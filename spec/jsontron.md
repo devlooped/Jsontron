@@ -127,20 +127,25 @@ An implementation MUST reject, when the schema is compiled and before any instan
 validated:
 
 - keyword values that do not match section 1, and
-- any `context`, `test`, `let` or message expression that is not a valid jq program on its own,
-  with `$root` and the bindings in scope declared.
+- any `context`, `test`, `let` or message expression that is not a valid jq program on its own
+  (syntax errors, unknown functions, unknown labels).
 
 Each expression MUST be checked in isolation. Checking only a program assembled from several
 expressions is not enough, since unbalanced text such as `true) , (false` can be valid once
 embedded. An implementation that runs an assembled program (section 7) MUST compile that
 program at build time as well.
 
+A reference to a variable that is not in scope (`$root`, an in-scope `let`, or a binding in
+the expression itself) fails as an evaluation error under [jqlite](https://github.com/devlooped/jqlite)
+(which treats unbound `$name` as a host variable); an implementation backed by an engine that
+checks variable scope at compile time MAY reject it at build time instead.
+
 ## 7. Reference lowering
 
 The semantics above are equivalent to running one jq program per rule set, with input
 `{ "root": <root>, "node": <instance> }` and a single output: the array of failure texts.
-Implementations whose jq engine cannot bind variables at evaluation time run exactly this;
-others MAY evaluate differently as long as they pass the suite.
+Implementations MAY run this lowered program or evaluate expression by expression with host
+variables, as long as they pass the suite.
 
 In the templates, `⟨x⟩` is the text of an expression followed by two newlines, so that a
 trailing jq comment cannot swallow what follows (the second newline ends a comment that a
@@ -185,8 +190,9 @@ A jq error escaping this program is the evaluation error of section 3.
 
 ## 8. Portable jq profile
 
-The reference for expression semantics is **jq 1.8**. Schema authors can rely on the following
-in every conforming implementation; the suite file `tests/jq-profile.json` tests them.
+The reference for expression semantics is **[jqlite](https://github.com/devlooped/jqlite)**,
+the portable profile of jq 1.8. Schema authors can rely on the following in every conforming
+implementation; the suite file `tests/jq-profile.json` tests them.
 
 - Paths and iteration: `.`, `.a`, `.a.b`, `.["a"]`, `.[n]`, slices, `.[]`, `..`, optional `?`.
 - Operators: `|`, `,`, arithmetic, comparisons, `and` / `or` / `not`, `//`.
@@ -207,7 +213,8 @@ Outside the profile, and not to be relied on:
 - Input, output and environment: `input`, `inputs`, `debug`, `stderr`, `input_filename`,
   `$ENV`, `env`, `halt`, `halt_error`, `$__loc__`, modules (`import`, `include`), `now` and the
   date functions.
-- Regular expression features beyond those common to Oniguruma, ECMAScript and .NET.
+- Regular expression features outside the jqlite regex flavor (no lookaround, backreferences
+  or inline flags; ASCII character classes).
 - Numbers that are not exactly representable as IEEE 754 doubles, and the exact text `tojson`
   gives a non-integer number.
 - The text of jq error messages.

@@ -4,7 +4,8 @@ Schematron-style business rules for JSON Schema, with [jq](https://jqlang.org) e
 the `rules`, `assert`, `report` and `let` keywords of the
 [Jsontron specification](https://github.com/devlooped/jsontron/blob/main/spec/jsontron.md)
 (version 0.2) for [jsonschema](https://pypi.org/project/jsonschema/) (draft 2020-12),
-evaluated by real jq 1.8 through the [jq](https://pypi.org/project/jq/) package.
+evaluated in-process by [devlooped-jqlite](https://pypi.org/project/devlooped-jqlite/)
+(pure Python, no native extensions).
 
 - Structural validation stays with JSON Schema.
 - Cross-cutting rules stay in the schema, next to the data they describe.
@@ -73,25 +74,16 @@ them with keywords of your own, extend last:
   object applies to. Its `validator` is the keyword that owns the rule set: `rules`, else
   `assert`, else `report`.
 - A jq runtime error in a `let`, `context` or `test` is one `ValidationError` for the rule set.
-- `check_schema` rejects invalid keyword values and invalid jq in any expression, with the
-  variables in scope declared. A schema used without `check_schema` raises the same
-  `SchemaError` when its invalid schema object is first applied.
+- `check_schema` rejects invalid keyword values and invalid jq in any expression. A schema used
+  without `check_schema` raises the same `SchemaError` when its invalid schema object is first
+  applied.
 - `$root` is the whole document, also under `properties`, `items`, `$ref` and applicators.
 - A schema object is compiled once, on first use: changing it in place afterwards has no effect.
 
 ## Performance
 
-Each schema object with a rule set compiles to one jq program on first use (cached), and runs
-it once per instance it applies to. Every run converts its input to jq: the instance, and the
-whole document when an expression reads `$root`. A rule set applied to many items that reads
-`$root` from a large document pays that conversion per item. Measured on 2,000 items of a
-2,000-item document:
-
-| Schema | Time |
-|--------|------|
-| `items` with `assert: ".qty <= $root.max"` | about 1.7 ms per item, 3.5 s in all |
-| `items` with `assert: ".qty <= 5"` (no `$root`) | about 0.016 ms per item, 32 ms in all |
-| one rule at the root, `context: ".items[]"`, same test | 21 ms in all |
-
-Prefer a rule at the parent with a `context` that selects the items, so the document is
-converted once.
+Each schema object with a rule set compiles to one `jqlite` expression on first use (cached),
+and runs it once per instance it applies to. Every run converts its input to `jqlite` values:
+the instance, and the whole document when an expression reads `$root`. For large arrays, prefer
+a rule at the parent with a `context` that selects the items over a rule set under `items` that
+reads `$root`, so the document is converted once rather than per item.

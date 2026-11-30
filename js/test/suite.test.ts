@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import Ajv2020, { type ValidateFunction } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
-import { JsontronSchemaError, loadJsontron } from "../src/index.js";
+import { addJsontron, JsontronSchemaError } from "../src/index.js";
 
 interface SuiteTest {
     description: string;
@@ -25,7 +25,6 @@ const suiteDir = fileURLToPath(new URL("../../tests/", import.meta.url));
 const files = readdirSync(suiteDir).filter((f) => f.endsWith(".json") && f !== "schema.json");
 const JSONTRON_KEYWORDS = new Set(["rules", "assert", "report"]);
 
-const addJsontron = await loadJsontron();
 // Ajv's default strict mode (unknown keywords are errors), with every error collected.
 const newAjv = () => addJsontron(new Ajv2020({ allErrors: true, logger: false }));
 

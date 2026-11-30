@@ -1,7 +1,7 @@
 {
-  "name": "ajv-jsontron",
+  "name": "@devlooped/jsontron",
   "version": "0.0.0",
-  "description": "Jsontron for Ajv: Schematron-style rules, assert, report and let keywords for JSON Schema, with jq expressions.",
+  "description": "Jsontron: Schematron-style rules, assert, report and let keywords for JSON Schema (Ajv), with jq expressions.",
   "license": "MIT",
   "author": "Daniel Cazzulino",
   "homepage": "https://github.com/devlooped/jsontron/tree/main/js#readme",
@@ -15,6 +15,7 @@
     "json-schema",
     "schematron",
     "jq",
+    "jqlite",
     "validation",
     "business-rules"
   ],
@@ -23,19 +24,12 @@
     "node": ">=20"
   },
   "sideEffects": false,
-  "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.cts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.ts",
-        "default": "./dist/index.js"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
@@ -54,7 +48,7 @@
     "ajv": "^8.12.0"
   },
   "dependencies": {
-    "jq-wasm": "^3.0.0-jq-1.8.2"
+    "@devlooped/jqlite": "^1.0.0"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
